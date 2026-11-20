@@ -2,6 +2,16 @@ import csv
 import json
 import logging
 import math
+from django.contrib.auth.mixins import PermissionRequiredMixin
+from django.contrib import messages
+from django.db.models import ProtectedError
+from django.shortcuts import redirect
+from django.urls import reverse_lazy
+from django.views.generic import ListView, CreateView, UpdateView, DeleteView
+
+from .models import Receta
+
+CAMPOS = ["nombre", "espesor_mm", "materialidad", "limite_min", "limite_max"]
 from datetime import date, datetime
 
 from django.conf import settings
@@ -24,6 +34,41 @@ from .models import (AccionOperador, AcuseAlarma, Alarma, ConfiguracionSeguridad
                      NotificacionBloqueo, SolicitudMantenimiento, Turno, componer_codigo_batch, nombre_visible)
 from .seguridad import api_permiso, autenticar_dispositivo, ip_cliente, registrar_evento
 
+CAMPOS = ["nombre", "espesor_mm", "materialidad", "limite_min", "limite_max"]
+class RecetaList(PermissionRequiredMixin, ListView):
+    permission_required = "trefilado.view_receta"
+    model = Receta
+    template_name = "trefilado/receta_list.html"
+
+
+class RecetaCreate(PermissionRequiredMixin, CreateView):
+    permission_required = "trefilado.add_receta"
+    model = Receta
+    fields = CAMPOS
+    template_name = "trefilado/receta_form.html"
+    success_url = reverse_lazy("receta_list")
+
+
+class RecetaUpdate(PermissionRequiredMixin, UpdateView):
+    permission_required = "trefilado.change_receta"
+    model = Receta
+    fields = CAMPOS
+    template_name = "trefilado/receta_form.html"
+    success_url = reverse_lazy("receta_list")
+
+
+class RecetaDelete(PermissionRequiredMixin, DeleteView):
+    permission_required = "trefilado.delete_receta"
+    model = Receta
+    template_name = "trefilado/receta_confirm_delete.html"
+    success_url = reverse_lazy("receta_list")
+
+    def form_valid(self, form):
+        try:
+            return super().form_valid(form)
+        except ProtectedError:
+            messages.error(self.request, "No se puede borrar: hay lotes que usan esta receta.")
+            return redirect("receta_list")
 log = logging.getLogger(__name__)
 MAX_JSON_BYTES = 4096
 
@@ -519,3 +564,4 @@ class LoginConCookie(LoginView):
             max_age=30 * 24 * 3600, httponly=True, samesite="Lax",
             secure=settings.SESSION_COOKIE_SECURE)
         return respuesta
+

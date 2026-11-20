@@ -39,6 +39,7 @@ label{display:block;color:var(--sec);font-size:.9rem}
     {% if perms.trefilado.view_inspeccion %}<a href="{% url 'dashboard' %}">Dashboard</a>{% endif %}
     {% if perms.trefilado.view_turno %}<a href="{% url 'turno' %}">Turno</a>{% endif %}{% if perms.trefilado.view_solicitudmantenimiento %}<a href="{% url 'mantenimiento' %}">Mantenimiento</a>{% endif %}
     {% if perms.trefilado.ver_historico_completo %}<a href="{% url 'historico' %}">Histórico</a><a href="{% url 'informe' %}">Informe de gestión</a>{% endif %}
+    {% if perms.trefilado.view_receta %}<a href="{% url 'receta_list' %}">Recetas</a>{% endif %}
     {% if user.is_staff %}<a href="/admin/">Administración</a>{% endif %}
   </nav>
   <span class="muted">{{ user.get_full_name|default:user.get_username }}{% if user.groups.all %} · {{ user.groups.all.0.name }}{% endif %}</span>

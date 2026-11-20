@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block titulo %}Borrar receta{% endblock %}
+{% block contenido %}
+<h1 class="sin-margen">¿Borrar la receta «{{ object.nombre }}»?</h1>
+<form method="post" class="card">{% csrf_token %}
+  <p>Esta acción no se puede deshacer. Si hay lotes que usan la receta, el sistema no la borrará.</p>
+  <button type="submit">Sí, borrar</button>
+  <a class="btn" href="{% url 'receta_list' %}">Cancelar</a>
+</form>
+{% endblock %}

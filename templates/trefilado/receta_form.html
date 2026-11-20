@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titulo %}{% if object %}Editar receta{% else %}Nueva receta{% endif %}{% endblock %}
+{% block contenido %}
+<h1 class="sin-margen">{% if object %}Editar receta «{{ object.nombre }}»{% else %}Nueva receta{% endif %}</h1>
+<form method="post" class="card" aria-label="Datos de la receta">{% csrf_token %}
+  {% if form.non_field_errors %}<p class="error" role="alert">{{ form.non_field_errors|join:" " }}</p>{% endif %}
+  {% for campo in form %}
+  <div style="margin-bottom:.8rem">
+    <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+    {{ campo }}
+    {% for e in campo.errors %}<span class="error" role="alert">{{ e }}</span>{% endfor %}
+  </div>
+  {% endfor %}
+  <button type="submit">Guardar</button>
+  <a class="btn" href="{% url 'receta_list' %}">Cancelar</a>
+</form>
+{% if object %}<p class="muted">Los cambios de límites afectan solo a las inspecciones nuevas: las anteriores conservan los límites con que fueron evaluadas.</p>{% endif %}
+{% endblock %}
