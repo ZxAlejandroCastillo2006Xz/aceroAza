@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titulo %}Mantenimiento{% endblock %}
+{% block contenido %}
+<h1 class="sin-margen">Solicitudes de mantenimiento</h1>
+<p class="muted">Avisa al equipo de mantención o instrumentación si la cámara de alta velocidad está sucia, desenfocada o pierde señal.</p>
+
+{% if puede_crear %}
+<form method="post" class="card filtros" aria-label="Nueva solicitud">{% csrf_token %}
+  <input type="hidden" name="accion" value="crear">
+  <div><label for="tipo">Problema</label>
+    <select id="tipo" name="tipo" required>{% for v, t in tipos %}<option value="{{ v }}">{{ t }}</option>{% endfor %}</select></div>
+  <div><label for="descripcion">Detalle (opcional)</label><input id="descripcion" name="descripcion" maxlength="300" size="44"></div>
+  <button type="submit">Enviar solicitud</button>
+</form>
+{% endif %}
+
+<section class="card" aria-labelledby="t-sol">
+  <h2 id="t-sol" class="sin-margen">Solicitudes</h2>
+  <div class="tabla-wrap"><table>
+    <thead><tr><th>Fecha</th><th>Problema</th><th>Detalle</th><th>Solicitó</th><th>Estado</th>{% if puede_gestionar %}<th>Acción</th>{% endif %}</tr></thead>
+    <tbody>{% for s in solicitudes %}
+      <tr><td>{{ s.creada_en|date:"d/m H:i" }}</td><td>{{ s.get_tipo_display }}</td><td>{{ s.descripcion|default:"—" }}</td>
+        <td>{{ s.creada_por.get_full_name|default:s.creada_por.get_username }}</td><td>{{ s.get_estado_display }}</td>
+        {% if puede_gestionar %}<td>{% if s.estado != "CERRADA" %}
+          <form method="post">{% csrf_token %}<input type="hidden" name="accion" value="estado"><input type="hidden" name="id" value="{{ s.id }}">
+            {% if s.estado == "ABIERTA" %}<button type="submit" name="estado" value="EN_PROCESO">Tomar</button>{% endif %}
+            <button type="submit" name="estado" value="CERRADA">Cerrar</button></form>{% else %}—{% endif %}</td>{% endif %}</tr>
+    {% empty %}<tr><td colspan="6" class="muted">No hay solicitudes.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% endblock %}

@@ -1,0 +1,9 @@
+VERIFICACIONES — 20/11/2026 01:28:19
+
+Motor de base de datos usado: django.db.backends.sqlite3
+  AVISO: las pruebas corrieron sobre SQLite. Para el informe, ejecútelas con DB_ENGINE=postgres en el .env (Neon/RDS).
+1. Pruebas automáticas: Ran 118 tests in 25.603s -> OK
+2. check --deploy (DEBUG=0): avisos: W021  (W021 = HSTS preload: se deja apagado a propósito; no es un error)
+3. bandit: 0 hallazgo(s) 
+4. pip-audit: sin vulnerabilidades conocidas
+5. Migraciones: ver evidencias/05_migraciones.txt

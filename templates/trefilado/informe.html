@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block titulo %}Informe de gestión{% endblock %}
+{% block extra_css %}
+<style nonce="{{ csp_nonce }}">
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.8rem;margin-bottom:1rem}
+.kpi{background:var(--panel);border:1px solid var(--borde);border-radius:10px;padding:.8rem 1rem}
+.kpi .v{font-size:1.9rem;font-weight:700;line-height:1.1}.kpi .e{color:var(--sec);font-size:.9rem}
+.kpi .d{font-size:.85rem;margin-top:.2rem}
+.ok-t{color:#6ee7a0}.mal-t{color:#ff9b9b}.sec-t{color:var(--sec)}
+.rec{border-left:6px solid var(--borde);padding:.5rem .8rem;margin:.6rem 0;background:#0e141b;border-radius:0 8px 8px 0}
+.rec.alta{border-left-color:#ef4444}.rec.media{border-left-color:#f59e0b}.rec.info{border-left-color:#3b82f6}
+.rec b{display:block}.nivel{font-size:.75rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sec)}
+.num{text-align:right}.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1rem}
+.chart{width:100%;height:auto;max-width:760px}
+.fondo{fill:#2c3846}.r-ok{fill:#22c55e}.r-mal{fill:#ef4444}
+.l-real{fill:none;stroke:#60a5fa;stroke-width:2.5}.l-proy{fill:none;stroke:#fbbf24;stroke-width:2.5;stroke-dasharray:7 5}
+.p-real{fill:#60a5fa}.l-umbral{stroke:#ef4444;stroke-width:1;stroke-dasharray:3 4}.l-eje{stroke:#2c3846;stroke-width:1}
+.l-div{stroke:#aab6c5;stroke-width:1;stroke-dasharray:2 4}.t-eje{fill:#aab6c5;font-size:11px}
+.leyenda span{margin-right:1.2rem;white-space:nowrap}.cuadro{display:inline-block;width:14px;height:4px;margin-right:.35rem;vertical-align:middle}
+.barra{vertical-align:middle}.nota{font-size:.88rem;color:var(--sec)}
+.acciones{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+@media print{
+  :root{--bg:#fff;--panel:#fff;--borde:#999;--txt:#000;--sec:#333}
+  header,.no-print{display:none!important}body{font-size:12px}main{max-width:none;padding:0}
+  .card,.kpi{break-inside:avoid;border-color:#999}.rec{background:#f3f3f3}
+  .ok-t{color:#0a6b2d}.mal-t{color:#a61b1b}.t-eje{fill:#333}.fondo{fill:#ddd}.l-eje{stroke:#999}
+  a{color:#000;text-decoration:none}
+}
+</style>
+{% endblock %}
+{% block contenido %}
+<h1 class="sin-margen">Informe de gestión</h1>
+<p class="muted">Período: <b>{{ i.desde|date:"d/m/Y" }}</b> a <b>{{ i.hasta|date:"d/m/Y" }}</b> ({{ i.dias }} día{{ i.dias|pluralize }}) ·
+  generado el {{ i.generado|date:"d/m/Y H:i" }} por {{ user.get_full_name|default:user.get_username }}</p>
+
+<form method="get" class="card filtros no-print" aria-label="Período del informe">
+  <div><label for="dias">Período rápido</label>
+    <select id="dias" name="dias">
+      <option value="7"{% if seleccion == "7" %} selected{% endif %}>Últimos 7 días</option>
+      <option value="30"{% if seleccion == "30" %} selected{% endif %}>Últimos 30 días</option>
+      <option value="90"{% if seleccion == "90" %} selected{% endif %}>Últimos 90 días</option>
+      <option value="todo"{% if seleccion == "todo" %} selected{% endif %}>Todo el historial</option>
+    </select></div>
+  <button type="submit">Aplicar</button>
+  <span class="muted">o un rango:</span>
+  <div><label for="desde">Desde</label><input type="date" id="desde" name="desde" value="{{ f.desde }}"></div>
+  <div><label for="hasta">Hasta</label><input type="date" id="hasta" name="hasta" value="{{ f.hasta }}"></div>
+  <button type="submit">Ver rango</button>
+  <span class="acciones">
+    <button type="button" id="btn-imprimir">Imprimir / guardar PDF</button>
+    <a class="btn" href="{% url 'informe_csv' %}?desde={{ f.desde }}&amp;hasta={{ f.hasta }}">Exportar inspecciones (CSV)</a>
+  </span>
+</form>
+{% if aviso %}<p class="card" role="status">{{ aviso }}</p>{% endif %}
+
+{% if i.vacio %}
+<div class="card"><p>No hay inspecciones en este período. Prueba con «Todo el historial» o ejecuta el simulador para generar datos.</p></div>
+{% else %}
+
+{% with r=i.resumen %}
+<section aria-labelledby="t-res">
+  <h2 id="t-res">1. Resumen ejecutivo</h2>
+  <div class="kpis">
+    <div class="kpi"><div class="e">Batches inspeccionados</div><div class="v">{{ r.total }}</div>
+      {% if i.variacion_batches is not None %}<div class="d sec-t">{{ i.variacion_batches|stringformat:"+d" }} vs. período anterior</div>{% endif %}</div>
+    <div class="kpi"><div class="e">Tasa de éxito</div><div class="v ok-t">{{ r.tasa_exito|default_if_none:"—" }}{% if r.tasa_exito is not None %}%{% endif %}</div>
+      <div class="d sec-t">{{ r.aprobados }} aprobados</div></div>
+    <div class="kpi"><div class="e">Tasa de error (rechazo)</div><div class="v mal-t">{{ r.tasa_error|default_if_none:"—" }}{% if r.tasa_error is not None %}%{% endif %}</div>
+      <div class="d {% if i.variacion_error_pp > 0 %}mal-t{% elif i.variacion_error_pp < 0 %}ok-t{% else %}sec-t{% endif %}">{{ r.rechazados }} rechazados{% if i.variacion_error_pp is not None %} · {{ i.variacion_error_pp|stringformat:"+.1f" }} pp vs. anterior{% endif %}</div></div>
+    <div class="kpi"><div class="e">Sin receta (no evaluables)</div><div class="v">{{ r.sin_receta }}</div></div>
+    <div class="kpi"><div class="e">Alarmas pendientes</div><div class="v">{{ i.alarmas.pendientes }}</div>
+      <div class="d sec-t">de {{ i.alarmas.total }}{% if i.alarmas.minutos_medio is not None %} · atención media {{ i.alarmas.minutos_medio }} min{% endif %}</div></div>
+  </div>
+</section>
+{% endwith %}
+
+<section class="card" aria-labelledby="t-rec">
+  <h2 id="t-rec" class="sin-margen">2. Decisiones sugeridas</h2>
+  <p class="nota">Reglas explicables aplicadas a los datos del período (umbral de rechazo alto: {{ umbral|floatformat:0 }}%; mínimo {{ min_batches }} batches para comparar).</p>
+  {% for x in i.recomendaciones %}
+  <div class="rec {{ x.nivel }}"><span class="nivel">{{ x.nivel }}</span><b>{{ x.titulo }}</b>{{ x.detalle }}</div>
+  {% endfor %}
+</section>
+
+<section class="card" aria-labelledby="t-proy">
+  <h2 id="t-proy" class="sin-margen">3. Tendencia y proyección a {{ dias_proy }} días</h2>
+  {% if i.grafico %}
+  <svg class="chart" viewBox="0 0 {{ i.grafico.ancho }} {{ i.grafico.alto }}" role="img"
+       aria-label="Tasa de rechazo diaria y proyección a {{ dias_proy }} días">
+    {% for t in i.grafico.ticks %}<line class="l-eje" x1="{{ i.grafico.izq }}" x2="{{ i.grafico.der }}" y1="{{ t.y|stringformat:'.1f' }}" y2="{{ t.y|stringformat:'.1f' }}"/>
+    <text class="t-eje" x="4" y="{{ t.y|add:4|stringformat:'.1f' }}">{{ t.txt }}</text>{% endfor %}
+    {% if i.grafico.umbral_y %}<line class="l-umbral" x1="{{ i.grafico.izq }}" x2="{{ i.grafico.der }}" y1="{{ i.grafico.umbral_y|stringformat:'.1f' }}" y2="{{ i.grafico.umbral_y|stringformat:'.1f' }}"/>{% endif %}
+    {% if i.grafico.divisor_x %}<line class="l-div" x1="{{ i.grafico.divisor_x|stringformat:'.1f' }}" x2="{{ i.grafico.divisor_x|stringformat:'.1f' }}" y1="10" y2="{{ i.grafico.base }}"/>{% endif %}
+    <polyline class="l-real" points="{{ i.grafico.real }}"/>
+    {% if i.grafico.proy %}<polyline class="l-proy" points="{{ i.grafico.proy }}"/>{% endif %}
+    {% for p in i.grafico.puntos %}<circle class="p-real" cx="{{ p.x|stringformat:'.1f' }}" cy="{{ p.y|stringformat:'.1f' }}" r="3"/>{% endfor %}
+    {% for m in i.grafico.marcas %}<text class="t-eje" x="{{ m.x|stringformat:'.1f' }}" y="{{ i.grafico.alto|add:-10 }}" text-anchor="middle">{{ m.txt }}</text>{% endfor %}
+  </svg>
+  <p class="leyenda nota"><span>Línea azul: tasa de rechazo diaria real</span><span>Línea amarilla punteada: proyección</span><span>Línea roja punteada: umbral {{ umbral|floatformat:0 }}%</span></p>
+  {% endif %}
+  {% with p=i.proyeccion %}
+  {% if p.disponible %}
+  <div class="kpis">
+    <div class="kpi"><div class="e">Tendencia del rechazo</div><div class="v">{{ p.tendencia|capfirst }}</div><div class="d sec-t">{{ p.pendiente_pp_dia|stringformat:"+.2f" }} pp por día</div></div>
+    <div class="kpi"><div class="e">Rechazo proyectado (día {{ dias_proy }})</div><div class="v">{{ p.tasa_final }}%</div></div>
+    <div class="kpi"><div class="e">Rechazos esperados ({{ dias_proy }} días)</div><div class="v">≈ {{ p.rechazos_esperados }}</div><div class="d sec-t">con {{ p.batches_diarios }} batches/día</div></div>
+    <div class="kpi"><div class="e">Confianza del modelo</div><div class="v">{{ p.confianza|capfirst }}</div><div class="d sec-t">R² = {{ p.r2 }} · {{ p.n_dias }} días</div></div>
+  </div>
+  <p class="nota">Método: regresión lineal sobre la tasa de rechazo diaria. Es una estimación para anticipar decisiones, no una garantía.</p>
+  {% else %}<p class="muted">Proyección no disponible: {{ p.motivo }}</p>{% endif %}
+  {% endwith %}
+
+  {% if i.deriva %}
+  <h3>Deriva del ángulo medio por receta</h3>
+  <div class="tabla-wrap"><table>
+    <thead><tr><th>Receta</th><th class="num">Ángulo medio actual</th><th class="num">Tendencia (°/día)</th><th>Límites</th><th>Lectura</th></tr></thead>
+    <tbody>{% for d in i.deriva %}
+      <tr><td>{{ d.receta }}</td><td class="num">{{ d.actual }}°</td><td class="num">{{ d.pendiente|stringformat:"+.3f" }}</td>
+        <td>{{ d.limite_min }}° – {{ d.limite_max }}°</td>
+        <td>{% if d.dias is None %}<span class="sec-t">Estable</span>{% elif d.riesgo %}<span class="mal-t">Alcanzaría el límite {{ d.limite }} en ≈ {{ d.dias }} días</span>{% else %}<span class="sec-t">Se acerca al límite {{ d.limite }} (≈ {{ d.dias }} días)</span>{% endif %}</td></tr>
+    {% endfor %}</tbody></table></div>
+  {% endif %}
+</section>
+
+<section class="card" aria-labelledby="t-op">
+  <h2 id="t-op" class="sin-margen">4. Desempeño por trabajador</h2>
+  {% if i.mejor %}<p><span class="ok-t">▲ Mayor tasa de éxito:</span> <b>{{ i.mejor.nombre }}</b> ({{ i.mejor.tasa_exito }}% en {{ i.mejor.evaluados }} batches)
+    {% if i.peor %} · <span class="mal-t">▼ Mayor tasa de error:</span> <b>{{ i.peor.nombre }}</b> ({{ i.peor.tasa_error }}% en {{ i.peor.evaluados }} batches){% endif %}</p>{% endif %}
+  <div class="tabla-wrap"><table>
+    <thead><tr><th>Trabajador</th><th class="num">Batches</th><th class="num">Aprobados</th><th class="num">Rechazados</th><th class="num">Éxito</th><th class="num">Error</th><th>Error (barra)</th><th class="num">Adelantó</th><th class="num">Retrasó</th><th class="num">Sin ajuste</th></tr></thead>
+    <tbody>{% for o in i.operadores %}
+      <tr><td>{{ o.nombre }}</td><td class="num">{{ o.total }}</td><td class="num">{{ o.aprobados }}</td><td class="num">{{ o.rechazados }}</td>
+        <td class="num">{{ o.tasa_exito|default_if_none:"—" }}{% if o.tasa_exito is not None %}%{% endif %}</td>
+        <td class="num">{{ o.tasa_error|default_if_none:"—" }}{% if o.tasa_error is not None %}%{% endif %}</td>
+        <td><svg class="barra" width="120" height="10" role="img" aria-label="Error {{ o.tasa_error|default_if_none:0 }}%"><rect class="fondo" width="120" height="10" rx="3"/><rect class="r-mal" width="{{ o.barra_error }}" height="10" rx="3"/></svg></td>
+        <td class="num">{{ o.adelantar }}</td><td class="num">{{ o.retrasar }}</td><td class="num">{{ o.sin_ajuste }}</td></tr>
+    {% endfor %}</tbody></table></div>
+  <p class="nota">Un batch se asocia al operador que tiene el turno abierto cuando llega (si no hay turno, al primero que registra su acción). Los rankings solo consideran trabajadores con al menos {{ min_batches }} batches evaluados.</p>
+</section>
+
+<div class="grid2">
+<section class="card" aria-labelledby="t-tur">
+  <h2 id="t-tur" class="sin-margen">5. Por turno</h2>
+  <div class="tabla-wrap"><table>
+    <thead><tr><th>Turno</th><th class="num">Batches</th><th class="num">Rechazados</th><th class="num">Error</th><th>Gráfico</th></tr></thead>
+    <tbody>{% for t in i.turnos %}
+      <tr><td>{{ t.nombre }}</td><td class="num">{{ t.total }}</td><td class="num">{{ t.rechazados }}</td><td class="num">{{ t.tasa_error|default_if_none:"—" }}{% if t.tasa_error is not None %}%{% endif %}</td>
+        <td><svg class="barra" width="120" height="10" role="img" aria-label="Error {{ t.tasa_error|default_if_none:0 }}%"><rect class="fondo" width="120" height="10" rx="3"/><rect class="r-mal" width="{{ t.barra_error }}" height="10" rx="3"/></svg></td></tr>
+    {% endfor %}</tbody></table></div>
+</section>
+
+<section class="card" aria-labelledby="t-lot">
+  <h2 id="t-lot" class="sin-margen">6. Lotes con más rechazos</h2>
+  <div class="tabla-wrap"><table>
+    <thead><tr><th>Lote</th><th class="num">Batches</th><th class="num">Rechazados</th><th class="num">Error</th></tr></thead>
+    <tbody>{% for l in i.lotes %}
+      <tr><td>{{ l.nombre }}</td><td class="num">{{ l.total }}</td><td class="num">{{ l.rechazados }}</td><td class="num">{{ l.tasa_error|default_if_none:"—" }}{% if l.tasa_error is not None %}%{% endif %}</td></tr>
+    {% endfor %}</tbody></table></div>
+</section>
+</div>
+
+<section class="card" aria-labelledby="t-causas">
+  <h2 id="t-causas" class="sin-margen">7. Causas de rechazo y acciones correctivas</h2>
+  {% if i.causas %}
+  <div class="tabla-wrap"><table>
+    <thead><tr><th>Causa (motivo acusado por el operador)</th><th class="num">Alarmas</th><th class="num">%</th><th class="num">% acumulado</th><th>Pareto</th></tr></thead>
+    <tbody>{% for c in i.causas %}
+      <tr><td>{{ c.nombre }}</td><td class="num">{{ c.n }}</td><td class="num">{{ c.pct }}%</td><td class="num">{{ c.acumulado }}%</td>
+        <td><svg class="barra" width="180" height="10" role="img" aria-label="{{ c.pct }}%"><rect class="fondo" width="180" height="10" rx="3"/><rect class="r-mal" width="{{ c.barra }}" height="10" rx="3"/></svg></td></tr>
+    {% endfor %}</tbody></table></div>
+  {% else %}<p class="muted">Aún no hay acuses de alarma con motivo en este período.</p>{% endif %}
+  <div class="kpis">
+    <div class="kpi"><div class="e">Alarmas acusadas</div><div class="v">{{ i.correctivas.acuses }}</div><div class="d sec-t">{{ i.correctivas.sin_acuse }} sin acusar</div></div>
+    <div class="kpi"><div class="e">Detenciones de línea</div><div class="v">{{ i.correctivas.lineas_detenidas }}</div></div>
+    <div class="kpi"><div class="e">Ajustes de velocidad</div><div class="v">{{ i.correctivas.velocidad }}</div></div>
+    <div class="kpi"><div class="e">Turnos en el período</div><div class="v">{{ i.turnos_n }}</div></div>
+    <div class="kpi"><div class="e">Solicitudes de mantención</div><div class="v">{{ i.mantencion.total }}</div><div class="d sec-t">{{ i.mantencion.abiertas }} abiertas</div></div>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="t-recetas">
+  <h2 id="t-recetas" class="sin-margen">8. Por receta</h2>
+  <div class="tabla-wrap"><table>
+    <thead><tr><th>Receta</th><th class="num">Batches</th><th class="num">Éxito</th><th class="num">Error</th><th class="num">Ángulo medio</th><th class="num">Mín – máx</th><th>Límites</th><th class="num">Margen al límite</th></tr></thead>
+    <tbody>{% for r in i.recetas %}
+      <tr><td>{{ r.nombre }}</td><td class="num">{{ r.total }}</td>
+        <td class="num">{{ r.tasa_exito|default_if_none:"—" }}{% if r.tasa_exito is not None %}%{% endif %}</td>
+        <td class="num">{{ r.tasa_error|default_if_none:"—" }}{% if r.tasa_error is not None %}%{% endif %}</td>
+        <td class="num">{{ r.prom|floatformat:2 }}°</td><td class="num">{{ r.minimo|floatformat:1 }}° – {{ r.maximo|floatformat:1 }}°</td>
+        <td>{% if r.limite_min is not None %}{{ r.limite_min }}° – {{ r.limite_max }}°{% else %}—{% endif %}</td>
+        <td class="num">{% if r.margen is not None %}{{ r.margen }}°{% else %}—{% endif %}</td></tr>
+    {% endfor %}</tbody></table></div>
+</section>
+
+<p class="nota">Definiciones: tasa de éxito = aprobados ÷ (aprobados + rechazados); tasa de error = rechazados ÷ (aprobados + rechazados); los batches «sin receta» no se pueden evaluar y se informan aparte. pp = puntos porcentuales.</p>
+{% endif %}
+
+<script nonce="{{ csp_nonce }}">
+  var b = document.getElementById("btn-imprimir");
+  if (b) { b.addEventListener("click", function () { window.print(); }); }
+</script>
+{% endblock %}

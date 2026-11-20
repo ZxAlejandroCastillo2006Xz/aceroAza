@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block titulo %}Acceso bloqueado{% endblock %}
+{% block contenido %}
+<div class="card login-card" role="alert">
+  <h1 class="sin-margen">✖ Acceso bloqueado temporalmente</h1>
+  <p>Hubo demasiados intentos fallidos. Espera 15 minutos antes de volver a intentar o contacta al administrador.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,2 @@
+Pon aquí global-bundle.pem (https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem) y usa DB_SSLROOTCERT=certs/global-bundle.pem.
+Es un certificado público de AWS: se puede subir a git. NUNCA subas el .env.

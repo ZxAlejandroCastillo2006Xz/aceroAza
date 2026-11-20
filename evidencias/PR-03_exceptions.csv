@@ -1,0 +1,10 @@
+Count,Message,Traceback,Nodes
+4,constant.<locals>.<lambda>() missing 1 required positional argument: 'instance',"  File ""C:\Users\aleja\AppData\Local\Programs\Python\Python312\Lib\site-packages\locust\user\task.py"", line 369, in run
+    self.wait()
+  File ""C:\Users\aleja\AppData\Local\Programs\Python\Python312\Lib\site-packages\locust\user\task.py"", line 465, in wait
+    self._sleep(self.wait_time())
+                ^^^^^^^^^^^^^^^^
+  File ""C:\Users\aleja\AppData\Local\Programs\Python\Python312\Lib\site-packages\locust\user\task.py"", line 444, in wait_time
+    return self.user.wait_time()
+           ^^^^^^^^^^^^^^^^^^^^^
+",local

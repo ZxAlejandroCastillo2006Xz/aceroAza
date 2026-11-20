@@ -1,0 +1,96 @@
+/* Tema del panel de administración de Aceros AZA (mismos colores que el dashboard).
+   Sobrescribe las variables oficiales de Django admin, en claro y en oscuro. */
+html[data-theme="light"], :root {
+  --primary:#2563eb; --secondary:#1f3a5f; --accent:#ffffff; --primary-fg:#fff;
+  --header-bg:#1a222d; --header-color:#cfe2ff; --header-branding-color:#fff; --header-link-color:#cfe2ff;
+  --breadcrumbs-bg:#243142; --breadcrumbs-fg:#cfe2ff; --breadcrumbs-link-fg:#fff;
+  --link-fg:#1d4ed8; --link-hover-color:#1e3a8a; --link-selected-fg:#1d4ed8;
+  --button-bg:#2563eb; --button-hover-bg:#1d4ed8; --default-button-bg:#2563eb; --default-button-hover-bg:#1d4ed8;
+  --selected-row:#e8f0fe; --darkened-bg:#f4f6fa;
+}
+html[data-theme="dark"] {
+  --primary:#3b82f6; --secondary:#243142; --accent:#7db4ff; --primary-fg:#fff;
+  --body-fg:#eef2f7; --body-bg:#10151c; --body-quiet-color:#aab6c5; --body-medium-color:#cbd5e1; --body-loud-color:#fff;
+  --header-bg:#1a222d; --header-color:#cfe2ff; --header-branding-color:#fff; --header-link-color:#9cc2ff;
+  --breadcrumbs-bg:#141b24; --breadcrumbs-fg:#aab6c5; --breadcrumbs-link-fg:#9cc2ff;
+  --link-fg:#9cc2ff; --link-hover-color:#cfe2ff; --link-selected-fg:#9cc2ff;
+  --hairline-color:#2c3846; --border-color:#2c3846;
+  --darkened-bg:#141b24; --selected-bg:#243142; --selected-row:#243142;
+  --button-bg:#3b82f6; --button-hover-bg:#2563eb; --default-button-bg:#3b82f6; --default-button-hover-bg:#2563eb;
+  --object-tools-bg:#2c3846; --object-tools-hover-bg:#3b4a5c; --close-button-bg:#2c3846;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
+    --primary:#3b82f6; --secondary:#243142; --accent:#7db4ff; --primary-fg:#fff;
+    --body-fg:#eef2f7; --body-bg:#10151c; --body-quiet-color:#aab6c5; --body-medium-color:#cbd5e1; --body-loud-color:#fff;
+    --header-bg:#1a222d; --header-color:#cfe2ff; --header-branding-color:#fff; --header-link-color:#9cc2ff;
+    --breadcrumbs-bg:#141b24; --breadcrumbs-fg:#aab6c5; --breadcrumbs-link-fg:#9cc2ff;
+    --link-fg:#9cc2ff; --link-hover-color:#cfe2ff; --link-selected-fg:#9cc2ff;
+    --hairline-color:#2c3846; --border-color:#2c3846;
+    --darkened-bg:#141b24; --selected-bg:#243142; --selected-row:#243142;
+    --button-bg:#3b82f6; --button-hover-bg:#2563eb; --default-button-bg:#3b82f6; --default-button-hover-bg:#2563eb;
+    --object-tools-bg:#2c3846; --object-tools-hover-bg:#3b4a5c; --close-button-bg:#2c3846;
+  }
+}
+
+/* Cabecera con identidad propia */
+#header { border-bottom: 3px solid #3b82f6; padding: 14px 40px; }
+#site-name a { font-weight: 700; letter-spacing: .02em; text-decoration: none; }
+.aza-logo {
+  display: inline-block; background: #3b82f6; color: #fff; border-radius: 6px;
+  padding: 1px 9px; margin-right: 10px; font-weight: 800; letter-spacing: .08em;
+}
+#user-tools { font-size: .8rem; }
+
+/* Módulos como tarjetas */
+.module { border-radius: 12px; overflow: hidden; border: 1px solid var(--border-color); }
+.module caption, .module h2, .inline-group h2 { text-transform: none; letter-spacing: .01em; font-size: .95rem; padding: 12px 16px; }
+#content-main .module th a, #content-main .module td a { font-weight: 600; }
+.dashboard #content { width: auto; }
+tbody tr:hover td, tbody tr:hover th { background: var(--selected-row); }
+#changelist-filter { border-radius: 12px; overflow: hidden; }
+.button, input[type=submit], input[type=button], .submit-row input { border-radius: 8px; }
+input[type=text], input[type=number], input[type=password], input[type=email], input[type=date],
+textarea, select { border-radius: 8px; }
+:focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
+
+/* Badges de estado (ícono + texto + color: no dependen solo del color) */
+.aza-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-weight: 700; font-size: .8rem; color: #fff; white-space: nowrap; }
+.aza-APROBADO, .aza-ATENDIDA { background: #0b6b2e; }
+.aza-RECHAZADO { background: #a61b1b; }
+.aza-SIN_RECETA, .aza-PENDIENTE { background: #8a5a00; }
+
+/* ===== Acabado visual más marcado ===== */
+body { font-family: "Segoe UI", system-ui, Roboto, Arial, sans-serif; }
+#header { background: linear-gradient(90deg, #131a23 0%, #1f2b3a 100%); box-shadow: 0 2px 12px rgba(0,0,0,.35); }
+#header a:link, #header a:visited { color: #cfe2ff; }
+#user-tools a { border-bottom: 0; padding: 4px 10px; border-radius: 6px; }
+#user-tools a:hover { background: rgba(255,255,255,.12); }
+div.breadcrumbs { padding: 12px 40px; font-size: .85rem; }
+
+/* Portada: tarjetas más grandes y legibles */
+.dashboard #content-main { margin-top: 8px; }
+.dashboard .module { box-shadow: 0 6px 22px rgba(0,0,0,.18); margin-bottom: 26px; }
+.dashboard .module caption { font-size: 1.05rem; padding: 14px 18px; text-transform: uppercase; letter-spacing: .08em; }
+.dashboard .module th, .dashboard .module td { padding: 14px 18px; font-size: 1rem; }
+.dashboard .module th a { font-size: 1.05rem; }
+.dashboard .addlink, .dashboard .changelink, .dashboard .viewlink {
+  background: rgba(59,130,246,.15); border-radius: 999px; padding: 4px 14px 4px 28px; font-weight: 600; background-position: 8px center;
+}
+#content h1, #content h2 { font-weight: 700; letter-spacing: -.01em; }
+#recent-actions-module { box-shadow: 0 6px 22px rgba(0,0,0,.18); }
+
+/* Listados y formularios */
+#changelist .results, #changelist table { border-radius: 12px; overflow: hidden; }
+thead th { text-transform: uppercase; font-size: .72rem; letter-spacing: .07em; }
+.paginator a, .paginator .this-page { border-radius: 6px; }
+.object-tools a { border-radius: 999px; padding: 6px 18px; }
+fieldset.module { box-shadow: 0 4px 16px rgba(0,0,0,.14); }
+.submit-row { border-radius: 12px; }
+.messagelist li { border-radius: 10px; }
+
+/* Pantalla de ingreso del admin */
+body.login { background: radial-gradient(1200px 600px at 50% -10%, #1f2b3a 0%, #10151c 60%); min-height: 100vh; }
+body.login #container { border-radius: 16px; border: 1px solid var(--border-color); box-shadow: 0 20px 60px rgba(0,0,0,.5); overflow: hidden; margin-top: 8vh; }
+body.login #header { justify-content: center; padding: 22px; }
+body.login .submit-row input { width: 100%; padding: 12px; font-size: 1rem; }

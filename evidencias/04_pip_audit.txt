@@ -1,0 +1,5 @@
+$ /usr/bin/python -m pip_audit -r requirements.txt
+(código de salida: 0)
+
+
+No known vulnerabilities found

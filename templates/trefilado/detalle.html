@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titulo %}Inspección {{ i.id_batch }}{% endblock %}
+{% block contenido %}
+<p><a href="{% url 'historico' %}">← Volver al histórico</a></p>
+<h1>Inspección <span style="font-family:ui-monospace,Consolas,monospace;letter-spacing:.08em">{{ i.id_batch }}</span></h1>
+<div class="card">
+  <p><span class="badge b-{{ i.estado }}">{{ i.get_estado_display }}</span></p>
+  <p><b>Lote:</b> {{ i.lote.id_lote }}<br>
+     <b>Ángulo medido:</b> {{ i.angulo_medido }} °<br>
+     <b>Fecha y hora:</b> {{ i.fecha_hora|date:"d/m/Y H:i:s" }}<br>
+     <b>Receta usada en la evaluación:</b>
+     {% if i.receta_evaluada %}{{ i.receta_evaluada.receta_nombre }} — límites {{ i.receta_evaluada.limite_min }} a {{ i.receta_evaluada.limite_max }} °{% else %}sin receta{% endif %}</p>
+  <details><summary>Metadatos de captura (JSON)</summary><pre>{{ i.datos_simulador_json }}</pre></details>
+</div>
+<div class="card">
+  <h2 class="sin-margen">Acciones del operador</h2>
+  {% for a in acciones %}<p>{{ a.fecha|date:"d/m/Y H:i:s" }} · <b>{% if a.operador %}{{ a.operador.get_full_name|default:a.operador.get_username }}{% else %}—{% endif %}</b>: {{ a.get_accion_display }}{% if a.comentario %} — {{ a.comentario }}{% endif %}</p>
+  {% empty %}<p class="muted">Sin acciones registradas.</p>{% endfor %}
+</div>
+<div class="card">
+  <h2 class="sin-margen">Observación</h2>
+  {% if puede_editar %}
+  <form method="post">{% csrf_token %}
+    <textarea name="observacion" rows="4" class="ancho-total" maxlength="2000">{{ i.observacion }}</textarea>
+    <p><button type="submit">Guardar observación</button></p>
+  </form>
+  {% else %}<p>{{ i.observacion|default:"Sin observación." }}</p>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,363 @@
+$ /usr/bin/python manage.py test -v 2
+(código de salida: 0)
+
+Found 118 test(s).
+Operations to perform:
+  Synchronize unmigrated apps: messages, staticfiles
+  Apply all migrations: admin, auth, axes, contenttypes, sessions, trefilado
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying auth.0001_initial... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying axes.0001_initial... OK
+  Applying axes.0002_auto_20151217_2044... OK
+  Applying axes.0003_auto_20160322_0929... OK
+  Applying axes.0004_auto_20181024_1538... OK
+  Applying axes.0005_remove_accessattempt_trusted... OK
+  Applying axes.0006_remove_accesslog_trusted... OK
+  Applying axes.0007_alter_accessattempt_unique_together... OK
+  Applying axes.0008_accessfailurelog... OK
+  Applying axes.0009_add_session_hash... OK
+  Applying axes.0010_accessattemptexpiration... OK
+  Applying sessions.0001_initial... OK
+  Applying trefilado.0001_initial... OK
+  Applying trefilado.0002_dispositivotoken_eventoauditoria_and_more... OK
+  Applying trefilado.0003_config_acciones_bloqueos... OK
+  Applying trefilado.0004_turnos_acuses_mantenimiento... OK
+System check identified no issues (0 silenced).
+Roles listos: Operador, Supervisor, Administrador
+Roles listos: Operador, Supervisor, Administrador
+Roles listos: Operador, Supervisor, Administrador
+Roles listos: Operador, Supervisor, Administrador
+Roles listos: Operador, Supervisor, Administrador
+Roles listos: Operador, Supervisor, Administrador
+Roles listos: Operador, Supervisor, Administrador
+Roles listos: Operador, Supervisor, Administrador
+Roles listos: Operador, Supervisor, Administrador
+Roles listos: Operador, Supervisor, Administrador
+Roles listos: Operador, Supervisor, Administrador
+Roles listos: Operador, Supervisor, Administrador
+Token del simulador demo (úselo en API_TOKEN_SIMULADOR): aza_m-y2wTn6-p8FKUOjY3cRP34ZXD3pLZh07CqL3NSiB3Y
+Demo lista. Usuarios: operador1, operador2, supervisor, admin_aza (clave: Demo-AZA-2026!)
+Roles listos: Operador, Supervisor, Administrador
+Token del simulador demo (úselo en API_TOKEN_SIMULADOR): aza_6pu4LP3AVZtbPG3afgzFxD5SfNMnHx1hIITbuvxnVUY
+Demo lista. Usuarios: operador1, operador2, supervisor, admin_aza (clave: Demo-AZA-2026!)
+Roles listos: Operador, Supervisor, Administrador
+Roles listos: Operador, Supervisor, Administrador
+Roles listos: Operador, Supervisor, Administrador
+
+Creating test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
+test_el_admin_carga_el_tema (aza_monitor.tests.TemaAdminTests.test_el_admin_carga_el_tema) ... 2026-11-19 22:28:20,278 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=root_t ip=None 
+/usr/local/lib/python3.12/dist-packages/django/core/handlers/base.py:63: UserWarning: No directory at: /home/claude/aza/staticfiles/
+  mw_instance = middleware(adapted_handler)
+ok
+test_la_pagina_de_login_del_admin_tambien (aza_monitor.tests.TemaAdminTests.test_la_pagina_de_login_del_admin_tambien) ... ok
+test_acuse_registra_motivo_y_accion_correctiva (trefilado.tests.AcuseAlarmaTests.test_acuse_registra_motivo_y_accion_correctiva) ... 2026-11-19 22:28:21,314 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+2026-11-19 22:28:21,318 INFO trefilado.seguridad: AUDITORIA ALARMA_ACUSADA usuario=op ip=127.0.0.1 alarma=3 motivo=Desgaste de rodillo
+ok
+test_dashboard_muestra_formulario_de_acuse_con_permiso (trefilado.tests.AcuseAlarmaTests.test_dashboard_muestra_formulario_de_acuse_con_permiso) ... 2026-11-19 22:28:21,360 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+ok
+test_el_acuse_aparece_en_la_lista_de_alarmas (trefilado.tests.AcuseAlarmaTests.test_el_acuse_aparece_en_la_lista_de_alarmas) ... 2026-11-19 22:28:21,374 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+2026-11-19 22:28:21,379 INFO trefilado.seguridad: AUDITORIA ALARMA_ACUSADA usuario=op ip=127.0.0.1 alarma=1 motivo=Desgaste de rodillo
+ok
+test_el_acuse_refresca_el_polling (trefilado.tests.AcuseAlarmaTests.test_el_acuse_refresca_el_polling) ... 2026-11-19 22:28:21,394 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+2026-11-19 22:28:21,404 INFO trefilado.seguridad: AUDITORIA ALARMA_ACUSADA usuario=op ip=127.0.0.1 alarma=1 motivo=Desgaste de rodillo
+ok
+test_informe_muestra_pareto_de_causas (trefilado.tests.AcuseAlarmaTests.test_informe_muestra_pareto_de_causas) ... 2026-11-19 22:28:21,423 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+2026-11-19 22:28:21,439 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=sup ip=None 
+ok
+test_motivos_predefinidos_existen (trefilado.tests.AcuseAlarmaTests.test_motivos_predefinidos_existen) ... ok
+test_racha_se_activa_con_el_umbral (trefilado.tests.AcuseAlarmaTests.test_racha_se_activa_con_el_umbral) ... 2026-11-19 22:28:21,460 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+ok
+test_umbral_configurable_en_la_tabla (trefilado.tests.AcuseAlarmaTests.test_umbral_configurable_en_la_tabla) ... 2026-11-19 22:28:21,489 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+ok
+test_un_aprobado_corta_la_racha (trefilado.tests.AcuseAlarmaTests.test_un_aprobado_corta_la_racha) ... 2026-11-19 22:28:21,509 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+ok
+test_validaciones_del_acuse (trefilado.tests.AcuseAlarmaTests.test_validaciones_del_acuse) ... 2026-11-19 22:28:21,522 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+2026-11-19 22:28:21,534 INFO trefilado.seguridad: AUDITORIA ALARMA_ACUSADA usuario=op ip=127.0.0.1 alarma=1 motivo=Desgaste de rodillo
+ok
+test_cliente_no_puede_falsear_la_evaluacion (trefilado.tests.ApiTests.test_cliente_no_puede_falsear_la_evaluacion) ... ok
+test_instantanea_de_receta_sobrevive_a_cambios (trefilado.tests.ApiTests.test_instantanea_de_receta_sobrevive_a_cambios) ... ok
+test_json_demasiado_grande (trefilado.tests.ApiTests.test_json_demasiado_grande) ... ok
+test_pi01_aprobado (trefilado.tests.ApiTests.test_pi01_aprobado) ... ok
+test_pi02_pi03_rechazado_genera_alarma (trefilado.tests.ApiTests.test_pi02_pi03_rechazado_genera_alarma) ... ok
+test_pi04_bordes_inclusivos (trefilado.tests.ApiTests.test_pi04_bordes_inclusivos) ... ok
+test_pi05_lote_inexistente (trefilado.tests.ApiTests.test_pi05_lote_inexistente) ... ok
+test_pi06_json_invalido (trefilado.tests.ApiTests.test_pi06_json_invalido) ... ok
+test_pi06b_campo_faltante (trefilado.tests.ApiTests.test_pi06b_campo_faltante) ... ok
+test_pi10_metodo_no_permitido (trefilado.tests.ApiTests.test_pi10_metodo_no_permitido) ... ok
+test_pi11_sin_token_o_token_malo (trefilado.tests.ApiTests.test_pi11_sin_token_o_token_malo) ... 2026-11-19 22:28:22,602 WARNING trefilado.seguridad: API: token ausente, inválido o revocado desde 127.0.0.1
+2026-11-19 22:28:22,603 WARNING trefilado.seguridad: API: token ausente, inválido o revocado desde 127.0.0.1
+ok
+test_pi11_token_vacio_o_sin_prefijo_rechazado (trefilado.tests.ApiTests.test_pi11_token_vacio_o_sin_prefijo_rechazado) ... 2026-11-19 22:28:22,604 WARNING trefilado.seguridad: API: token ausente, inválido o revocado desde 127.0.0.1
+2026-11-19 22:28:22,605 WARNING trefilado.seguridad: API: token ausente, inválido o revocado desde 127.0.0.1
+ok
+test_pi13_angulo_invalido_da_400_nunca_500 (trefilado.tests.ApiTests.test_pi13_angulo_invalido_da_400_nunca_500) ... ok
+test_pi13_angulo_numero_como_texto_se_acepta (trefilado.tests.ApiTests.test_pi13_angulo_numero_como_texto_se_acepta) ... ok
+test_pi13_json_con_nan_literal (trefilado.tests.ApiTests.test_pi13_json_con_nan_literal) ... ok
+test_pi14_sin_receta (trefilado.tests.ApiTests.test_pi14_sin_receta) ... ok
+test_pi15_falla_de_persistencia_da_503 (trefilado.tests.ApiTests.test_pi15_falla_de_persistencia_da_503) ... 2026-11-19 22:28:22,627 ERROR trefilado.views: Falla de persistencia al registrar inspección
+Traceback (most recent call last):
+  File "/home/claude/aza/trefilado/views.py", line 86, in registrar_inspeccion_api
+    insp = Inspeccion.objects.create(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/unittest/mock.py", line 1134, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/unittest/mock.py", line 1138, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/unittest/mock.py", line 1193, in _execute_mock_call
+    raise effect
+django.db.utils.OperationalError: bd caída
+ok
+test_acepta_el_codigo_completo_del_mismo_lote (trefilado.tests.BatchLoteTests.test_acepta_el_codigo_completo_del_mismo_lote) ... ok
+test_batch_se_compone_con_el_lote (trefilado.tests.BatchLoteTests.test_batch_se_compone_con_el_lote) ... ok
+test_codigo_extra_invalido_da_400 (trefilado.tests.BatchLoteTests.test_codigo_extra_invalido_da_400) ... ok
+test_bloqueo_crea_notificacion_y_correo_al_administrador (trefilado.tests.BloqueoNotificaAdminTests.test_bloqueo_crea_notificacion_y_correo_al_administrador) ... 2026-11-19 22:28:24,691 WARNING axes.handlers.database: AXES: New login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/login/"}. Created new record in the database.
+2026-11-19 22:28:24,692 INFO trefilado.seguridad: AUDITORIA LOGIN_FALLIDO usuario=op ip=127.0.0.1 
+2026-11-19 22:28:24,995 WARNING axes.handlers.database: AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/login/"}. Updated existing record in the database.
+2026-11-19 22:28:24,996 WARNING axes.handlers.database: AXES: Locking out {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/login/"} after repeated login failures.
+2026-11-19 22:28:24,996 INFO trefilado.seguridad: AUDITORIA BLOQUEO usuario=op ip=127.0.0.1 Demasiados intentos fallidos de login
+2026-11-19 22:28:25,000 INFO trefilado.seguridad: AUDITORIA LOGIN_FALLIDO usuario=op ip=127.0.0.1 
+ok
+test_solo_el_administrador_ve_y_lee_las_notificaciones (trefilado.tests.BloqueoNotificaAdminTests.test_solo_el_administrador_ve_y_lee_las_notificaciones) ... 2026-11-19 22:28:25,007 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=sup ip=None 
+2026-11-19 22:28:25,012 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=adm ip=None 
+ok
+test_admin_edita_la_tabla_y_queda_auditado (trefilado.tests.ConfiguracionLoginTests.test_admin_edita_la_tabla_y_queda_auditado) ... 2026-11-19 22:28:26,076 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=adm ip=None 
+2026-11-19 22:28:26,096 INFO trefilado.seguridad: AUDITORIA CONFIG_SEGURIDAD usuario=adm ip=127.0.0.1 intentos=3 bloqueo_min=30
+ok
+test_cambiar_la_tabla_cambia_el_bloqueo (trefilado.tests.ConfiguracionLoginTests.test_cambiar_la_tabla_cambia_el_bloqueo) ... 2026-11-19 22:28:26,454 WARNING axes.handlers.database: AXES: New login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/login/"}. Created new record in the database.
+2026-11-19 22:28:26,456 INFO trefilado.seguridad: AUDITORIA LOGIN_FALLIDO usuario=op ip=127.0.0.1 
+2026-11-19 22:28:26,773 WARNING axes.handlers.database: AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/login/"}. Updated existing record in the database.
+2026-11-19 22:28:26,774 WARNING axes.handlers.database: AXES: Locking out {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/login/"} after repeated login failures.
+2026-11-19 22:28:26,774 INFO trefilado.seguridad: AUDITORIA BLOQUEO usuario=op ip=127.0.0.1 Demasiados intentos fallidos de login
+2026-11-19 22:28:26,775 INFO trefilado.seguridad: AUDITORIA LOGIN_FALLIDO usuario=op ip=127.0.0.1 
+2026-11-19 22:28:26,781 WARNING axes.handlers.database: AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/login/"}. Updated existing record in the database.
+2026-11-19 22:28:26,782 WARNING axes.handlers.database: AXES: Locking out {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/login/"} after repeated login failures.
+2026-11-19 22:28:26,782 INFO trefilado.seguridad: AUDITORIA BLOQUEO usuario=op ip=127.0.0.1 Demasiados intentos fallidos de login
+2026-11-19 22:28:26,783 INFO trefilado.seguridad: AUDITORIA LOGIN_FALLIDO usuario=op ip=127.0.0.1 
+ok
+test_operador_no_puede_editar_la_tabla (trefilado.tests.ConfiguracionLoginTests.test_operador_no_puede_editar_la_tabla) ... 2026-11-19 22:28:26,788 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+ok
+test_por_defecto_5_intentos (trefilado.tests.ConfiguracionLoginTests.test_por_defecto_5_intentos) ... ok
+test_tabla_de_una_sola_fila (trefilado.tests.ConfiguracionLoginTests.test_tabla_de_una_sola_fila) ... ok
+test_valores_fuera_de_rango_se_rechazan (trefilado.tests.ConfiguracionLoginTests.test_valores_fuera_de_rango_se_rechazan) ... 2026-11-19 22:28:26,804 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=adm ip=None 
+ok
+test_cookie_alterada_no_rompe_el_login (trefilado.tests.CookieUltimaVisitaTests.test_cookie_alterada_no_rompe_el_login) ... 2026-11-19 22:28:28,237 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=127.0.0.1 
+ok
+test_cookie_se_crea_al_iniciar_sesion (trefilado.tests.CookieUltimaVisitaTests.test_cookie_se_crea_al_iniciar_sesion) ... 2026-11-19 22:28:28,549 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=127.0.0.1 
+ok
+test_cookie_se_lee_y_se_muestra_la_visita_anterior (trefilado.tests.CookieUltimaVisitaTests.test_cookie_se_lee_y_se_muestra_la_visita_anterior) ... 2026-11-19 22:28:28,848 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=127.0.0.1 
+ok
+test_primera_vez_no_muestra_visita_anterior (trefilado.tests.CookieUltimaVisitaTests.test_primera_vez_no_muestra_visita_anterior) ... 2026-11-19 22:28:29,137 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=127.0.0.1 
+ok
+test_atender_alarma_solo_supervisor (trefilado.tests.HistoricoYRolesTests.test_atender_alarma_solo_supervisor) ... 2026-11-19 22:28:30,173 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+2026-11-19 22:28:30,177 INFO trefilado.seguridad: AUDITORIA LOGOUT usuario=op ip=None 
+2026-11-19 22:28:30,183 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=sup ip=None 
+2026-11-19 22:28:30,187 INFO trefilado.seguridad: AUDITORIA ALARMA_ATENDIDA usuario=sup ip=127.0.0.1 alarma=1
+ok
+test_login_incorrecto (trefilado.tests.HistoricoYRolesTests.test_login_incorrecto) ... 2026-11-19 22:28:30,688 WARNING axes.handlers.database: AXES: New login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/login/"}. Created new record in the database.
+2026-11-19 22:28:30,690 INFO trefilado.seguridad: AUDITORIA LOGIN_FALLIDO usuario=op ip=127.0.0.1 
+ok
+test_operador_ve_dashboard_pero_no_historico_ni_admin (trefilado.tests.HistoricoYRolesTests.test_operador_ve_dashboard_pero_no_historico_ni_admin) ... 2026-11-19 22:28:30,702 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+ok
+test_pi07_maximo_20_mas_reciente_primero (trefilado.tests.HistoricoYRolesTests.test_pi07_maximo_20_mas_reciente_primero) ... 2026-11-19 22:28:30,805 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+ok
+test_pi08_historico_vacio (trefilado.tests.HistoricoYRolesTests.test_pi08_historico_vacio) ... 2026-11-19 22:28:30,817 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+ok
+test_pi09_admin_sin_sesion_redirige (trefilado.tests.HistoricoYRolesTests.test_pi09_admin_sin_sesion_redirige) ... ok
+test_pi12_sin_sesion (trefilado.tests.HistoricoYRolesTests.test_pi12_sin_sesion) ... ok
+test_polling_204_si_no_hay_cambios (trefilado.tests.HistoricoYRolesTests.test_polling_204_si_no_hay_cambios) ... 2026-11-19 22:28:30,830 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+ok
+test_ps03b_xss_en_observacion_se_escapa (trefilado.tests.HistoricoYRolesTests.test_ps03b_xss_en_observacion_se_escapa) ... 2026-11-19 22:28:30,844 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=sup ip=None 
+ok
+test_salud (trefilado.tests.HistoricoYRolesTests.test_salud) ... ok
+test_supervisor_edita_observacion_operador_no (trefilado.tests.HistoricoYRolesTests.test_supervisor_edita_observacion_operador_no) ... 2026-11-19 22:28:30,856 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=sup ip=None 
+2026-11-19 22:28:30,861 INFO trefilado.seguridad: AUDITORIA LOGOUT usuario=sup ip=None 
+2026-11-19 22:28:30,864 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+ok
+test_supervisor_no_crea_recetas_admin_si (trefilado.tests.HistoricoYRolesTests.test_supervisor_no_crea_recetas_admin_si) ... 2026-11-19 22:28:30,870 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=sup ip=None 
+2026-11-19 22:28:30,874 INFO trefilado.seguridad: AUDITORIA LOGOUT usuario=sup ip=None 
+2026-11-19 22:28:30,877 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=adm ip=None 
+ok
+test_supervisor_ve_historico_y_filtra (trefilado.tests.HistoricoYRolesTests.test_supervisor_ve_historico_y_filtra) ... 2026-11-19 22:28:30,895 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=sup ip=None 
+ok
+test_csv_exporta_y_neutraliza_formulas (trefilado.tests.InformeGestionTests.test_csv_exporta_y_neutraliza_formulas) ... 2026-11-19 22:28:32,241 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=sup ip=None 
+2026-11-19 22:28:32,249 INFO trefilado.seguridad: AUDITORIA EXPORTACION usuario=sup ip=127.0.0.1 informe csv 2026-11-11..2026-11-19
+ok
+test_pagina_cumple_csp_sin_estilos_inline (trefilado.tests.InformeGestionTests.test_pagina_cumple_csp_sin_estilos_inline) ... 2026-11-19 22:28:32,254 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=sup ip=None 
+ok
+test_periodo_invalido_no_da_500 (trefilado.tests.InformeGestionTests.test_periodo_invalido_no_da_500) ... 2026-11-19 22:28:32,274 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=sup ip=None 
+ok
+test_periodo_vacio (trefilado.tests.InformeGestionTests.test_periodo_vacio) ... ok
+test_proyeccion_detecta_tendencia_al_alza (trefilado.tests.InformeGestionTests.test_proyeccion_detecta_tendencia_al_alza) ... ok
+test_ranking_de_trabajadores (trefilado.tests.InformeGestionTests.test_ranking_de_trabajadores) ... ok
+test_recomienda_por_tendencia_y_trabajador (trefilado.tests.InformeGestionTests.test_recomienda_por_tendencia_y_trabajador) ... ok
+test_regresion_lineal (trefilado.tests.InformeGestionTests.test_regresion_lineal) ... ok
+test_sin_datos_suficientes_no_proyecta (trefilado.tests.InformeGestionTests.test_sin_datos_suficientes_no_proyecta) ... ok
+test_totales_y_tasas (trefilado.tests.InformeGestionTests.test_totales_y_tasas) ... ok
+test_turnos_en_hora_local (trefilado.tests.InformeGestionTests.test_turnos_en_hora_local) ... ok
+test_vista_solo_supervisor_y_admin (trefilado.tests.InformeGestionTests.test_vista_solo_supervisor_y_admin) ... 2026-11-19 22:28:32,374 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+2026-11-19 22:28:32,381 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=sup ip=None 
+2026-11-19 22:28:32,397 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=adm ip=None 
+ok
+test_acceso_sin_sesion_y_enlaces_del_menu (trefilado.tests.MantenimientoTests.test_acceso_sin_sesion_y_enlaces_del_menu) ... 2026-11-19 22:28:33,458 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+ok
+test_operador_crea_solicitud_ligada_al_turno (trefilado.tests.MantenimientoTests.test_operador_crea_solicitud_ligada_al_turno) ... 2026-11-19 22:28:33,465 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+2026-11-19 22:28:33,468 INFO trefilado.seguridad: AUDITORIA TURNO_ABIERTO usuario=op ip=127.0.0.1 turno=1
+2026-11-19 22:28:33,471 INFO trefilado.seguridad: AUDITORIA MANTENCION_SOLICITADA usuario=op ip=127.0.0.1 solicitud=1 CAMARA_SUCIA
+ok
+test_solo_el_supervisor_cambia_el_estado (trefilado.tests.MantenimientoTests.test_solo_el_supervisor_cambia_el_estado) ... 2026-11-19 22:28:33,481 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+2026-11-19 22:28:33,486 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=sup ip=None 
+2026-11-19 22:28:33,489 INFO trefilado.seguridad: AUDITORIA MANTENCION_ESTADO usuario=sup ip=127.0.0.1 solicitud=1 EN_PROCESO
+2026-11-19 22:28:33,492 INFO trefilado.seguridad: AUDITORIA MANTENCION_ESTADO usuario=sup ip=127.0.0.1 solicitud=1 CERRADA
+ok
+test_tipo_invalido_no_crea (trefilado.tests.MantenimientoTests.test_tipo_invalido_no_crea) ... 2026-11-19 22:28:33,499 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+ok
+test_limites_invertidos_rechazados_por_la_bd (trefilado.tests.ModelosTests.test_limites_invertidos_rechazados_por_la_bd) ... ok
+test_pu01_receta_valida (trefilado.tests.ModelosTests.test_pu01_receta_valida) ... ok
+test_pu02_receta_duplicada (trefilado.tests.ModelosTests.test_pu02_receta_duplicada) ... ok
+test_pu03_lote_duplicado (trefilado.tests.ModelosTests.test_pu03_lote_duplicado) ... ok
+test_pu04_protect (trefilado.tests.ModelosTests.test_pu04_protect) ... ok
+test_pu05_json_se_conserva (trefilado.tests.ModelosTests.test_pu05_json_se_conserva) ... ok
+test_pu06_operador_y_observacion_opcionales (trefilado.tests.ModelosTests.test_pu06_operador_y_observacion_opcionales) ... ok
+test_crear_demo_asigna_nombres_sin_pisar_los_editados (trefilado.tests.NombresVisiblesTests.test_crear_demo_asigna_nombres_sin_pisar_los_editados) ... ok
+test_informe_y_dashboard_usan_nombre_completo (trefilado.tests.NombresVisiblesTests.test_informe_y_dashboard_usan_nombre_completo) ... 2026-11-19 22:28:38,688 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+2026-11-19 22:28:38,693 INFO trefilado.seguridad: AUDITORIA ACCION_OPERADOR usuario=op ip=127.0.0.1 inspeccion=1 accion=ADELANTAR
+2026-11-19 22:28:38,714 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=sup ip=None 
+ok
+test_sin_nombre_se_usa_el_usuario (trefilado.tests.NombresVisiblesTests.test_sin_nombre_se_usa_el_usuario) ... 2026-11-19 22:28:38,756 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+2026-11-19 22:28:38,760 INFO trefilado.seguridad: AUDITORIA ACCION_OPERADOR usuario=op ip=127.0.0.1 inspeccion=1 accion=RETRASAR
+ok
+test_accion_invalida_inexistente_y_sin_sesion (trefilado.tests.OperadoresTests.test_accion_invalida_inexistente_y_sin_sesion) ... 2026-11-19 22:28:40,146 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+ok
+test_dashboard_muestra_el_formulario_solo_con_permiso (trefilado.tests.OperadoresTests.test_dashboard_muestra_el_formulario_solo_con_permiso) ... 2026-11-19 22:28:40,156 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+2026-11-19 22:28:40,168 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=adm ip=None 
+ok
+test_dos_operadores_registran_acciones (trefilado.tests.OperadoresTests.test_dos_operadores_registran_acciones) ... 2026-11-19 22:28:40,181 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+2026-11-19 22:28:40,184 INFO trefilado.seguridad: AUDITORIA ACCION_OPERADOR usuario=op ip=127.0.0.1 inspeccion=1 accion=ADELANTAR
+2026-11-19 22:28:40,188 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op2 ip=None 
+2026-11-19 22:28:40,193 INFO trefilado.seguridad: AUDITORIA ACCION_OPERADOR usuario=op2 ip=127.0.0.1 inspeccion=1 accion=RETRASAR
+ok
+test_la_accion_aparece_en_el_dashboard_api_y_en_el_detalle (trefilado.tests.OperadoresTests.test_la_accion_aparece_en_el_dashboard_api_y_en_el_detalle) ... 2026-11-19 22:28:40,203 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+2026-11-19 22:28:40,206 INFO trefilado.seguridad: AUDITORIA ACCION_OPERADOR usuario=op ip=127.0.0.1 inspeccion=1 accion=RETRASAR
+2026-11-19 22:28:40,217 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=sup ip=None 
+ok
+test_nueva_accion_rompe_el_204_del_polling (trefilado.tests.OperadoresTests.test_nueva_accion_rompe_el_204_del_polling) ... 2026-11-19 22:28:40,231 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+2026-11-19 22:28:40,243 INFO trefilado.seguridad: AUDITORIA ACCION_OPERADOR usuario=op ip=127.0.0.1 inspeccion=1 accion=ADELANTAR
+ok
+test_admin_tiene_csp_propia (trefilado.tests.SeguridadTests.test_admin_tiene_csp_propia) ... ok
+test_api_no_se_cachea (trefilado.tests.SeguridadTests.test_api_no_se_cachea) ... 2026-11-19 22:28:41,302 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+ok
+test_atender_alarma_queda_auditado (trefilado.tests.SeguridadTests.test_atender_alarma_queda_auditado) ... 2026-11-19 22:28:41,317 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=sup ip=None 
+2026-11-19 22:28:41,321 INFO trefilado.seguridad: AUDITORIA ALARMA_ATENDIDA usuario=sup ip=127.0.0.1 alarma=1
+ok
+test_auditoria_no_se_puede_editar_ni_borrar_ni_crear (trefilado.tests.SeguridadTests.test_auditoria_no_se_puede_editar_ni_borrar_ni_crear) ... 2026-11-19 22:28:41,326 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=adm ip=None 
+ok
+test_bloqueo_tras_intentos_fallidos (trefilado.tests.SeguridadTests.test_bloqueo_tras_intentos_fallidos) ... 2026-11-19 22:28:41,685 WARNING axes.handlers.database: AXES: New login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/login/"}. Created new record in the database.
+2026-11-19 22:28:41,687 INFO trefilado.seguridad: AUDITORIA LOGIN_FALLIDO usuario=op ip=127.0.0.1 
+2026-11-19 22:28:42,029 WARNING axes.handlers.database: AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/login/"}. Updated existing record in the database.
+2026-11-19 22:28:42,030 INFO trefilado.seguridad: AUDITORIA LOGIN_FALLIDO usuario=op ip=127.0.0.1 
+2026-11-19 22:28:42,374 WARNING axes.handlers.database: AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/login/"}. Updated existing record in the database.
+2026-11-19 22:28:42,375 INFO trefilado.seguridad: AUDITORIA LOGIN_FALLIDO usuario=op ip=127.0.0.1 
+2026-11-19 22:28:42,685 WARNING axes.handlers.database: AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/login/"}. Updated existing record in the database.
+2026-11-19 22:28:42,686 INFO trefilado.seguridad: AUDITORIA LOGIN_FALLIDO usuario=op ip=127.0.0.1 
+2026-11-19 22:28:43,076 WARNING axes.handlers.database: AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/login/"}. Updated existing record in the database.
+2026-11-19 22:28:43,077 WARNING axes.handlers.database: AXES: Locking out {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/login/"} after repeated login failures.
+2026-11-19 22:28:43,077 INFO trefilado.seguridad: AUDITORIA BLOQUEO usuario=op ip=127.0.0.1 Demasiados intentos fallidos de login
+2026-11-19 22:28:43,079 INFO trefilado.seguridad: AUDITORIA LOGIN_FALLIDO usuario=op ip=127.0.0.1 
+2026-11-19 22:28:43,086 WARNING axes.handlers.database: AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/login/"}. Updated existing record in the database.
+2026-11-19 22:28:43,087 WARNING axes.handlers.database: AXES: Locking out {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/login/"} after repeated login failures.
+2026-11-19 22:28:43,087 INFO trefilado.seguridad: AUDITORIA BLOQUEO usuario=op ip=127.0.0.1 Demasiados intentos fallidos de login
+2026-11-19 22:28:43,089 INFO trefilado.seguridad: AUDITORIA LOGIN_FALLIDO usuario=op ip=127.0.0.1 
+ok
+test_cabeceras_y_csp_con_nonce (trefilado.tests.SeguridadTests.test_cabeceras_y_csp_con_nonce) ... 2026-11-19 22:28:43,097 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+ok
+test_clave_debil_rechazada (trefilado.tests.SeguridadTests.test_clave_debil_rechazada) ... ok
+test_comando_crea_token_y_rota (trefilado.tests.SeguridadTests.test_comando_crea_token_y_rota) ... 2026-11-19 22:28:43,106 INFO trefilado.seguridad: AUDITORIA TOKEN_CREADO usuario=consola ip=None dispositivo=cam-2
+2026-11-19 22:28:43,109 INFO trefilado.seguridad: AUDITORIA TOKEN_CREADO usuario=consola ip=None dispositivo=cam-2
+ok
+test_cookie_de_sesion_httponly_y_samesite (trefilado.tests.SeguridadTests.test_cookie_de_sesion_httponly_y_samesite) ... 2026-11-19 22:28:43,394 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=127.0.0.1 
+ok
+test_cuerpo_demasiado_grande_se_rechaza (trefilado.tests.SeguridadTests.test_cuerpo_demasiado_grande_se_rechaza) ... ok
+test_el_nonce_cambia_en_cada_peticion (trefilado.tests.SeguridadTests.test_el_nonce_cambia_en_cada_peticion) ... ok
+test_el_token_no_se_guarda_en_claro (trefilado.tests.SeguridadTests.test_el_token_no_se_guarda_en_claro) ... ok
+test_fuerza_bruta_de_token_bloquea_la_ip_429 (trefilado.tests.SeguridadTests.test_fuerza_bruta_de_token_bloquea_la_ip_429) ... 2026-11-19 22:28:43,404 WARNING trefilado.seguridad: API: token ausente, inválido o revocado desde 127.0.0.1
+2026-11-19 22:28:43,406 WARNING trefilado.seguridad: API: token ausente, inválido o revocado desde 127.0.0.1
+2026-11-19 22:28:43,407 WARNING trefilado.seguridad: API: token ausente, inválido o revocado desde 127.0.0.1
+ok
+test_la_inspeccion_queda_ligada_al_dispositivo (trefilado.tests.SeguridadTests.test_la_inspeccion_queda_ligada_al_dispositivo) ... ok
+test_limite_de_tasa_por_dispositivo_429 (trefilado.tests.SeguridadTests.test_limite_de_tasa_por_dispositivo_429) ... 2026-11-19 22:28:43,425 WARNING trefilado.seguridad: API: límite de tasa excedido por el dispositivo cam-1
+2026-11-19 22:28:43,426 WARNING trefilado.seguridad: API: límite de tasa excedido por el dispositivo cam-1
+ok
+test_login_logout_y_fallos_quedan_auditados (trefilado.tests.SeguridadTests.test_login_logout_y_fallos_quedan_auditados) ... 2026-11-19 22:28:43,712 WARNING axes.handlers.database: AXES: New login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/login/"}. Created new record in the database.
+2026-11-19 22:28:43,713 INFO trefilado.seguridad: AUDITORIA LOGIN_FALLIDO usuario=op ip=127.0.0.1 
+2026-11-19 22:28:44,015 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=127.0.0.1 
+2026-11-19 22:28:44,019 INFO trefilado.seguridad: AUDITORIA LOGOUT usuario=op ip=127.0.0.1 
+ok
+test_los_limites_se_reinician_al_pasar_el_minuto (trefilado.tests.SeguridadTests.test_los_limites_se_reinician_al_pasar_el_minuto) ... 2026-11-19 22:28:44,023 WARNING trefilado.seguridad: API: token ausente, inválido o revocado desde 127.0.0.1
+2026-11-19 22:28:44,024 WARNING trefilado.seguridad: API: token ausente, inválido o revocado desde 127.0.0.1
+2026-11-19 22:28:44,026 WARNING trefilado.seguridad: API: token ausente, inválido o revocado desde 127.0.0.1
+ok
+test_ninguna_pagina_tiene_script_o_estilo_en_linea_sin_nonce (trefilado.tests.SeguridadTests.test_ninguna_pagina_tiene_script_o_estilo_en_linea_sin_nonce) ... 2026-11-19 22:28:44,034 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=sup ip=None 
+ok
+test_solo_administrador_ve_tokens_y_auditoria (trefilado.tests.SeguridadTests.test_solo_administrador_ve_tokens_y_auditoria) ... 2026-11-19 22:28:44,054 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=sup ip=None 
+2026-11-19 22:28:44,060 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=adm ip=None 
+2026-11-19 22:28:44,091 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=sup ip=None 
+2026-11-19 22:28:44,103 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=adm ip=None 
+ok
+test_token_revocado_da_401 (trefilado.tests.SeguridadTests.test_token_revocado_da_401) ... 2026-11-19 22:28:44,129 WARNING trefilado.seguridad: API: token ausente, inválido o revocado desde 127.0.0.1
+ok
+test_un_dispositivo_normal_no_se_agota_con_el_tiempo (trefilado.tests.SeguridadTests.test_un_dispositivo_normal_no_se_agota_con_el_tiempo) ... ok
+test_acceso_sin_sesion (trefilado.tests.TurnosTests.test_acceso_sin_sesion) ... ok
+test_batches_quedan_ligados_al_turno_abierto (trefilado.tests.TurnosTests.test_batches_quedan_ligados_al_turno_abierto) ... 2026-11-19 22:28:45,384 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+2026-11-19 22:28:45,387 INFO trefilado.seguridad: AUDITORIA TURNO_ABIERTO usuario=op ip=127.0.0.1 turno=1
+ok
+test_cerrar_exige_bitacora (trefilado.tests.TurnosTests.test_cerrar_exige_bitacora) ... 2026-11-19 22:28:45,395 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+2026-11-19 22:28:45,398 INFO trefilado.seguridad: AUDITORIA TURNO_ABIERTO usuario=op ip=127.0.0.1 turno=1
+2026-11-19 22:28:45,404 INFO trefilado.seguridad: AUDITORIA TURNO_CERRADO usuario=op ip=127.0.0.1 turno=1
+ok
+test_dashboard_informa_el_turno (trefilado.tests.TurnosTests.test_dashboard_informa_el_turno) ... 2026-11-19 22:28:45,409 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+2026-11-19 22:28:45,412 INFO trefilado.seguridad: AUDITORIA TURNO_ABIERTO usuario=op ip=127.0.0.1 turno=1
+ok
+test_el_siguiente_operador_ve_la_bitacora_anterior (trefilado.tests.TurnosTests.test_el_siguiente_operador_ve_la_bitacora_anterior) ... 2026-11-19 22:28:45,421 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+2026-11-19 22:28:45,424 INFO trefilado.seguridad: AUDITORIA TURNO_ABIERTO usuario=op ip=127.0.0.1 turno=1
+2026-11-19 22:28:45,428 INFO trefilado.seguridad: AUDITORIA TURNO_CERRADO usuario=op ip=127.0.0.1 turno=1
+2026-11-19 22:28:45,432 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op2 ip=None 
+ok
+test_otro_operador_no_cierra_turno_ajeno_pero_el_supervisor_si (trefilado.tests.TurnosTests.test_otro_operador_no_cierra_turno_ajeno_pero_el_supervisor_si) ... 2026-11-19 22:28:45,445 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+2026-11-19 22:28:45,448 INFO trefilado.seguridad: AUDITORIA TURNO_ABIERTO usuario=op ip=127.0.0.1 turno=1
+2026-11-19 22:28:45,453 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op2 ip=None 
+2026-11-19 22:28:45,459 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=sup ip=None 
+2026-11-19 22:28:45,463 INFO trefilado.seguridad: AUDITORIA TURNO_CERRADO usuario=sup ip=127.0.0.1 turno=1
+ok
+test_restriccion_en_la_base_de_datos (trefilado.tests.TurnosTests.test_restriccion_en_la_base_de_datos) ... ok
+test_sin_turno_el_batch_queda_sin_operador (trefilado.tests.TurnosTests.test_sin_turno_el_batch_queda_sin_operador) ... ok
+test_solo_un_turno_abierto_a_la_vez (trefilado.tests.TurnosTests.test_solo_un_turno_abierto_a_la_vez) ... 2026-11-19 22:28:45,473 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op ip=None 
+2026-11-19 22:28:45,477 INFO trefilado.seguridad: AUDITORIA TURNO_ABIERTO usuario=op ip=127.0.0.1 turno=1
+2026-11-19 22:28:45,481 INFO trefilado.seguridad: AUDITORIA LOGIN usuario=op2 ip=None 
+ok
+
+----------------------------------------------------------------------
+Ran 118 tests in 25.603s
+
+OK
+Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block titulo %}Turno{% endblock %}
+{% block contenido %}
+<h1 class="sin-margen">Turno y entrega de turno</h1>
+<p class="muted">Mientras tu turno está abierto, cada batch que procesa la línea queda registrado a tu nombre (trazabilidad). Solo puede haber un turno abierto a la vez.</p>
+
+{% if abierto %}
+<section class="card" aria-labelledby="t-abierto">
+  <h2 id="t-abierto" class="sin-margen">Turno abierto</h2>
+  <p><b>{{ abierto.operador.get_full_name|default:abierto.operador.get_username }}</b> · desde {{ abierto.inicio|date:"d/m/Y H:i" }}</p>
+  {% if puede_cerrar %}
+  <form method="post" class="filtros">{% csrf_token %}
+    <input type="hidden" name="accion" value="cerrar"><input type="hidden" name="turno_id" value="{{ abierto.id }}">
+    <div><label for="bitacora">Entrega de turno: novedades para el siguiente operador (obligatorio)</label>
+      <textarea id="bitacora" name="bitacora" rows="4" cols="60" maxlength="1000" required
+        placeholder="Ej.: rodillo 3 con vibración, se ajustó la velocidad a las 14:20; cámara limpiada."></textarea></div>
+    <button type="submit">Cerrar turno y entregar</button>
+  </form>
+  {% else %}<p class="muted">Solo el operador del turno o un supervisor puede cerrarlo.</p>{% endif %}
+</section>
+{% else %}
+<section class="card" aria-labelledby="t-sin">
+  <h2 id="t-sin" class="sin-margen">No hay turno abierto</h2>
+  <p class="muted">Sin turno abierto, los batches no quedan asignados a ningún operador.</p>
+  {% if anterior %}
+  <div class="rec info"><span class="nivel">Novedades del turno anterior</span>
+    <b>{{ anterior.operador.get_full_name|default:anterior.operador.get_username }} · cerró el {{ anterior.fin|date:"d/m/Y H:i" }}</b>{{ anterior.bitacora|linebreaksbr }}</div>
+  {% endif %}
+  {% if puede_abrir %}<form method="post">{% csrf_token %}<input type="hidden" name="accion" value="abrir"><button type="submit">Abrir mi turno</button></form>{% endif %}
+</section>
+{% endif %}
+
+{% if abierto and anterior %}
+<section class="card"><h2 class="sin-margen">Novedades del turno anterior</h2>
+  <div class="rec info"><b>{{ anterior.operador.get_full_name|default:anterior.operador.get_username }} · cerró el {{ anterior.fin|date:"d/m/Y H:i" }}</b>{{ anterior.bitacora|linebreaksbr }}</div></section>
+{% endif %}
+
+<section class="card" aria-labelledby="t-hist">
+  <h2 id="t-hist" class="sin-margen">Últimos turnos</h2>
+  <div class="tabla-wrap"><table>
+    <thead><tr><th>Operador</th><th>Inicio</th><th>Fin</th><th class="num">Batches</th><th class="num">Rechazos</th><th>Entrega de turno</th></tr></thead>
+    <tbody>{% for t in historial %}
+      <tr><td>{{ t.operador.get_full_name|default:t.operador.get_username }}</td><td>{{ t.inicio|date:"d/m H:i" }}</td>
+        <td>{% if t.abierto %}<b>abierto</b>{% else %}{{ t.fin|date:"d/m H:i" }}{% endif %}</td>
+        <td class="num">{{ t.batches }}</td><td class="num">{{ t.rechazos }}</td><td>{{ t.bitacora|default:"—" }}</td></tr>
+    {% empty %}<tr><td colspan="6" class="muted">Aún no hay turnos.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% endblock %}

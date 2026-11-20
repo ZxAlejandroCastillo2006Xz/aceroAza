@@ -1,0 +1,30 @@
+from django.contrib.auth.models import Group, Permission
+from django.core.management.base import BaseCommand
+
+PERMISOS = {
+    "Operador": ["view_inspeccion", "view_alarma", "add_accionoperador", "view_accionoperador",
+                 "view_turno", "add_turno", "change_turno", "add_acusealarma", "view_acusealarma",
+                 "view_solicitudmantenimiento", "add_solicitudmantenimiento"],
+    "Supervisor": ["view_inspeccion", "change_inspeccion", "view_alarma", "change_alarma",
+                   "view_receta", "view_lote", "ver_historico_completo", "editar_observacion",
+                   "add_accionoperador", "view_accionoperador",
+                   "view_turno", "add_turno", "change_turno", "add_acusealarma", "view_acusealarma",
+                   "view_solicitudmantenimiento", "add_solicitudmantenimiento", "change_solicitudmantenimiento"],
+}
+
+
+class Command(BaseCommand):
+    help = "Crea/actualiza los grupos Operador, Supervisor y Administrador con sus permisos (RBAC)."
+
+    def handle(self, *args, **opts):
+        for nombre, codigos in PERMISOS.items():
+            g, _ = Group.objects.get_or_create(name=nombre)
+            perms = Permission.objects.filter(content_type__app_label="trefilado", codename__in=codigos)
+            if perms.count() != len(codigos):
+                self.stderr.write(f"Faltan permisos para {nombre}: ¿ejecutaste migrate?")
+            g.permissions.set(perms)
+        admin, _ = Group.objects.get_or_create(name="Administrador")
+        todos = Permission.objects.filter(content_type__app_label="trefilado") | Permission.objects.filter(
+            content_type__app_label="auth", content_type__model__in=["user", "group"])
+        admin.permissions.set(todos)
+        self.stdout.write(self.style.SUCCESS("Roles listos: Operador, Supervisor, Administrador"))

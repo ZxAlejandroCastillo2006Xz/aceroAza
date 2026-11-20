@@ -1,0 +1,51 @@
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}Aceros AZA{% endblock %} · Monitoreo de trefilado</title>
+<style nonce="{{ csp_nonce }}">
+:root{--bg:#10151c;--panel:#1a222d;--borde:#2c3846;--txt:#eef2f7;--sec:#aab6c5;
+--ok:#0b6b2e;--mal:#a61b1b;--sin:#8a5a00;--acc:#3b82f6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.5 system-ui,Segoe UI,Arial,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:.5rem 1.2rem;align-items:center;padding:.7rem 1rem;background:var(--panel);border-bottom:1px solid var(--borde)}
+header strong{margin-right:auto}
+a{color:#9cc2ff} nav a{margin-right:.9rem}
+main{max-width:1100px;margin:0 auto;padding:1rem}
+.card{background:var(--panel);border:1px solid var(--borde);border-radius:10px;padding:1rem;margin-bottom:1rem}
+.tabla-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{padding:.5rem .6rem;border-bottom:1px solid var(--borde);text-align:left;white-space:nowrap}
+th{color:var(--sec);font-weight:600}
+.badge{display:inline-block;padding:.15rem .6rem;border-radius:999px;font-weight:700;color:#fff}
+.b-APROBADO{background:var(--ok)}.b-RECHAZADO{background:var(--mal)}.b-SIN_RECETA{background:var(--sin)}
+button,.btn{background:var(--acc);color:#fff;border:0;border-radius:6px;padding:.45rem .9rem;font:inherit;cursor:pointer;text-decoration:none;display:inline-block}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+input,select,textarea{background:#0e141b;color:var(--txt);border:1px solid var(--borde);border-radius:6px;padding:.4rem .6rem;font:inherit}
+label{display:block;color:var(--sec);font-size:.9rem}
+.filtros{display:flex;flex-wrap:wrap;gap:.8rem;align-items:flex-end}
+.muted{color:var(--sec)}
+.inline-form{margin:0}.login-card{max-width:420px;margin:2rem auto}.sin-margen{margin-top:0}
+.lista-limpia{list-style:none;padding:0;margin:0}.ancho-total{width:100%}.error{color:#ff9b9b}
+</style>
+{% block extra_css %}{% endblock %}
+</head>
+<body>
+<header>
+  <strong>Aceros AZA · Trefilado</strong>
+  {% if user.is_authenticated %}
+  <nav aria-label="Principal">
+    {% if perms.trefilado.view_inspeccion %}<a href="{% url 'dashboard' %}">Dashboard</a>{% endif %}
+    {% if perms.trefilado.view_turno %}<a href="{% url 'turno' %}">Turno</a>{% endif %}{% if perms.trefilado.view_solicitudmantenimiento %}<a href="{% url 'mantenimiento' %}">Mantenimiento</a>{% endif %}
+    {% if perms.trefilado.ver_historico_completo %}<a href="{% url 'historico' %}">Histórico</a><a href="{% url 'informe' %}">Informe de gestión</a>{% endif %}
+    {% if user.is_staff %}<a href="/admin/">Administración</a>{% endif %}
+  </nav>
+  <span class="muted">{{ user.get_full_name|default:user.get_username }}{% if user.groups.all %} · {{ user.groups.all.0.name }}{% endif %}</span>
+  {% if request.session.visita_anterior %}<span class="muted">Última visita: {{ request.session.visita_anterior }}</span>{% endif %}
+  <form method="post" action="{% url 'logout' %}" class="inline-form">{% csrf_token %}<button type="submit">Salir</button></form>
+  {% endif %}
+</header>
+<main>{% if messages %}{% for m in messages %}<p class="card" role="status">{{ m }}</p>{% endfor %}{% endif %}{% block contenido %}{% endblock %}</main>
+</body>
+</html>

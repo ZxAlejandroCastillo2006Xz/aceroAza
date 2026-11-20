@@ -1,0 +1,5 @@
+$ /usr/bin/python -c import os;os.environ.setdefault('DJANGO_SETTINGS_MODULE','aza_monitor.settings');import django;from django.conf import settings;print(settings.DATABASES['default']['ENGINE'])
+(código de salida: 0)
+
+django.db.backends.sqlite3
+

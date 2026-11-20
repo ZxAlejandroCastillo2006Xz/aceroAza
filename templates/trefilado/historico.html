@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block titulo %}Histórico{% endblock %}
+{% block contenido %}
+<h1>Histórico de inspecciones</h1>
+<form method="get" class="card filtros">
+  <div><label for="f-lote">Lote</label><input id="f-lote" name="lote" value="{{ f.lote }}"></div>
+  <div><label for="f-estado">Estado</label>
+    <select id="f-estado" name="estado"><option value="">Todos</option>
+      {% for v, t in estados %}<option value="{{ v }}" {% if f.estado == v %}selected{% endif %}>{{ t }}</option>{% endfor %}
+    </select></div>
+  <div><label for="f-desde">Desde</label><input id="f-desde" type="date" name="desde" value="{{ f.desde }}"></div>
+  <div><label for="f-hasta">Hasta</label><input id="f-hasta" type="date" name="hasta" value="{{ f.hasta }}"></div>
+  <button type="submit">Filtrar</button>
+</form>
+<div class="card tabla-wrap">
+<table>
+  <thead><tr><th>Fecha y hora</th><th>Lote</th><th>Batch</th><th>Ángulo</th><th>Receta usada</th><th>Estado</th><th></th></tr></thead>
+  <tbody>
+  {% for i in pagina %}
+    <tr>
+      <td>{{ i.fecha_hora|date:"d/m/Y H:i:s" }}</td><td>{{ i.lote.id_lote }}</td><td>{{ i.id_batch }}</td>
+      <td>{{ i.angulo_medido }} °</td>
+      <td>{% if i.receta_evaluada %}{{ i.receta_evaluada.receta_nombre }} ({{ i.receta_evaluada.limite_min }}–{{ i.receta_evaluada.limite_max }} °){% else %}—{% endif %}</td>
+      <td><span class="badge b-{{ i.estado }}">{% if i.estado == "APROBADO" %}✔{% elif i.estado == "RECHAZADO" %}✖{% else %}?{% endif %} {{ i.get_estado_display }}</span></td>
+      <td><a href="{% url 'inspeccion_detalle' i.pk %}">Detalle</a></td>
+    </tr>
+  {% empty %}<tr><td colspan="7" class="muted">No hay inspecciones que cumplan el filtro.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+<p>
+  {% if pagina.has_previous %}<a class="btn" href="?p={{ pagina.previous_page_number }}&lote={{ f.lote|urlencode }}&estado={{ f.estado }}&desde={{ f.desde }}&hasta={{ f.hasta }}">← Anterior</a>{% endif %}
+  <span class="muted">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+  {% if pagina.has_next %}<a class="btn" href="?p={{ pagina.next_page_number }}&lote={{ f.lote|urlencode }}&estado={{ f.estado }}&desde={{ f.desde }}&hasta={{ f.hasta }}">Siguiente →</a>{% endif %}
+</p>
+{% endblock %}

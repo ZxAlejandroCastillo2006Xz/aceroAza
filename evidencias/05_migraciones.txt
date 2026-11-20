@@ -1,0 +1,9 @@
+$ /usr/bin/python manage.py showmigrations trefilado
+(código de salida: 0)
+
+trefilado
+ [ ] 0001_initial
+ [ ] 0002_dispositivotoken_eventoauditoria_and_more
+ [ ] 0003_config_acciones_bloqueos
+ [ ] 0004_turnos_acuses_mantenimiento
+

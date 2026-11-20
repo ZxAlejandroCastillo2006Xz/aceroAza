@@ -1,0 +1,6 @@
+Django>=5.1,<7.0
+django-axes>=8.0      # bloqueo por intentos fallidos de login
+psycopg[binary]>=3.2  # driver de PostgreSQL
+requests>=2.32        # solo para el simulador
+gunicorn>=22.0        # solo producción (Linux)
+whitenoise>=6.7      # sirve los archivos estáticos en producción

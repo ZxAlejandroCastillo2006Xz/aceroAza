@@ -1,0 +1,5 @@
+== PR-01 Envío periódico de un simulador ==
+Solicitudes: 7   Fallos: 0 (0.00 %)   Req/s: 0.29
+  POST /api/inspeccion/: mediana 27 ms | p95 38 ms | p99 38 ms | máx 38.1623999983276 ms
+Criterio: 0 % de errores y p95 de «POST /api/inspeccion/» <= 500 ms (obtenido: 38 ms)
+RESULTADO: APROBADO

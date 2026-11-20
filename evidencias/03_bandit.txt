@@ -1,0 +1,26 @@
+$ /usr/bin/python -m bandit -q -r trefilado aza_monitor simulador -x trefilado/tests.py,trefilado/migrations,aza_monitor/tests.py
+(código de salida: 0)
+
+
+[manager]	WARNING	Test in comment: datos is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: simulados is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: datos is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: simulados is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: datos is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: simulados is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: reproducibles is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: no is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: es is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: criptograf is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: a is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: prefijo is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: p is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: blico is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: del is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: formato is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: de is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: token is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: no is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: es is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: una is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: clave is not a test name or id, ignoring

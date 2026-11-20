@@ -1,0 +1,299 @@
+{% extends "base.html" %}
+{% block titulo %}Dashboard{% endblock %}
+{% block extra_css %}
+<style nonce="{{ csp_nonce }}">
+#panel{border-left:12px solid var(--borde)}
+#panel.APROBADO{border-left-color:var(--ok)}
+#panel.RECHAZADO{border-left-color:var(--mal);border:3px solid var(--mal);border-left-width:14px}
+#panel.SIN_RECETA{border-left-color:var(--sin)}
+#estado{font-size:2rem;font-weight:800;margin:.2rem 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.8rem}
+.dato b{display:block;font-size:1.5rem}
+#aviso{display:none;background:#5c4400;border:1px solid #b88600;padding:.6rem 1rem;border-radius:8px;margin-bottom:1rem}
+#banner-racha{border-left:8px solid #ef4444;background:#2a1212}#banner-racha h2{color:#ff9b9b}
+#turno-info{margin:.2rem 0 1rem}#form-acuse{display:flex;flex-wrap:wrap;gap:.8rem;align-items:flex-end}
+.acuse-ok{color:#6ee7a0;font-size:.9rem}.codigo{font-family:ui-monospace,Consolas,monospace;letter-spacing:.08em}
+#notifs li{margin:.3rem 0}#form-accion{display:flex;flex-wrap:wrap;gap:.6rem;align-items:flex-end}
+#alarmas li{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.4rem 0}
+@keyframes pulso{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.0)}50%{box-shadow:0 0 0 6px rgba(255,255,255,.35)}}
+#panel.nuevo-rechazo{animation:pulso 1s 2}          /* 2 pulsos como máximo (WCAG 2.3.1) */
+@media (prefers-reduced-motion:reduce){#panel.nuevo-rechazo{animation:none}}
+</style>
+{% endblock %}
+{% block contenido %}
+<div id="aviso" role="status">⚠ Sin conexión con el servidor. Reintentando…</div>
+
+<p id="turno-info" class="muted" role="status"></p>
+
+<section id="banner-racha" class="card" aria-labelledby="t-racha" hidden>
+  <h2 id="t-racha" class="sin-margen">⚠ ALERTA CRÍTICA: <span id="racha-n">0</span> rechazos seguidos</h2>
+  <p id="racha-txt" class="sin-margen"></p>
+</section>
+
+{% if puede_acusar %}
+<section id="card-acuse" class="card" aria-labelledby="t-acuse" hidden>
+  <h2 id="t-acuse" class="sin-margen">Acuse de recibo de la alarma</h2>
+  <p class="muted">Confirma que viste la alarma, elige el motivo y documenta qué hiciste.</p>
+  <div id="form-acuse">
+    <div><label for="ac-motivo">Motivo de la falla</label>
+      <select id="ac-motivo">{% for m in motivos %}<option value="{{ m.id }}">{{ m.nombre }}</option>{% endfor %}</select></div>
+    <div><label><input type="checkbox" id="ac-linea"> Detuve la línea (enredo real)</label>
+         <label><input type="checkbox" id="ac-vel"> Modifiqué la velocidad del laminador</label></div>
+    <div><label for="ac-coment">Comentario (opcional)</label><input id="ac-coment" maxlength="300" size="30"></div>
+    <button type="button" id="ac-enviar">Confirmar acuse</button>
+    <button type="button" id="ac-cancelar">Cancelar</button>
+  </div>
+  <p id="ac-msg" class="muted" role="status"></p>
+</section>
+{% endif %}
+
+<section id="panel" class="card" aria-labelledby="t-panel">
+  <h2 id="t-panel" class="muted sin-margen">Última inspección</h2>
+  <div id="estado" role="status" aria-live="polite">Esperando datos…</div>
+  <div class="grid">
+    <div class="dato"><span class="muted">Lote / código de batch</span><b id="d-lote" class="codigo">—</b></div>
+    <div class="dato"><span class="muted">Ángulo medido</span><b id="d-angulo">—</b></div>
+    <div class="dato"><span class="muted">Receta</span><b id="d-receta">—</b></div>
+    <div class="dato"><span class="muted">Límites</span><b id="d-limites">—</b></div>
+  </div>
+</section>
+
+{% if ve_notificaciones %}
+<section id="card-notifs" class="card" aria-labelledby="t-notifs" hidden>
+  <h2 id="t-notifs" class="sin-margen">Avisos de seguridad: <span id="n-notifs">0</span></h2>
+  <ul id="notifs" class="lista-limpia" aria-live="polite"></ul>
+</section>
+{% endif %}
+
+{% if puede_accionar %}
+<section class="card" aria-labelledby="t-accion">
+  <h2 id="t-accion" class="sin-margen">Acción del operador</h2>
+  <p class="muted">Registra qué hiciste con el siguiente batch tras ver el resultado de la última inspección (<span id="acc-batch" class="codigo">—</span>).</p>
+  <div id="form-accion">
+    <div><label for="acc-tipo">Acción</label>
+      <select id="acc-tipo">{% for v, t in acciones %}<option value="{{ v }}">{{ t }}</option>{% endfor %}</select></div>
+    <div><label for="acc-coment">Comentario (opcional)</label><input id="acc-coment" maxlength="300" size="36"></div>
+    <button type="button" id="acc-enviar" disabled>Registrar acción</button>
+  </div>
+  <p id="acc-msg" class="muted" role="status"></p>
+</section>
+{% endif %}
+
+<section class="card" aria-labelledby="t-cont">
+  <h2 id="t-cont" class="sin-margen">Últimas 20 inspecciones</h2>
+  <p class="muted" id="contadores">—</p>
+</section>
+
+<section class="card" aria-labelledby="t-alarmas">
+  <h2 id="t-alarmas" class="sin-margen">Alarmas pendientes: <span id="n-alarmas">0</span></h2>
+  <ul id="alarmas" class="lista-limpia" aria-live="polite"></ul>
+</section>
+
+<section class="card">
+  <div class="tabla-wrap">
+    <table>
+      <thead><tr><th>Fecha y hora</th><th>Lote</th><th>Batch</th><th>Ángulo</th><th>Receta</th><th>Estado</th><th>Acción del operador</th></tr></thead>
+      <tbody id="filas"><tr><td colspan="7" class="muted">Sin mediciones todavía.</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<script nonce="{{ csp_nonce }}">
+(function () {
+  var PUEDE_ATENDER = {{ puede_atender|yesno:"true,false" }};
+  var PUEDE_ACCIONAR = {{ puede_accionar|yesno:"true,false" }};
+  var PUEDE_ACUSAR = {{ puede_acusar|yesno:"true,false" }};
+  var acuseAlarmaId = 0;
+  var VE_NOTIFS = {{ ve_notificaciones|yesno:"true,false" }};
+  var CSRF = "{{ csrf_token }}";
+  var ICONO = {APROBADO: "✔", RECHAZADO: "✖", SIN_RECETA: "?"};
+  var TEXTO = {APROBADO: "APROBADO", RECHAZADO: "RECHAZADO", SIN_RECETA: "SIN RECETA"};
+  var consultando = false, ultimoId = 0, pendientes = -1, ultimoMostrado = 0, ultimaAccion = -1;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function fmt(n) { return Number(n).toLocaleString("es-CL", {maximumFractionDigits: 2}); }
+  function badge(estado) {
+    var s = document.createElement("span");
+    s.className = "badge b-" + estado;
+    s.textContent = ICONO[estado] + " " + TEXTO[estado];
+    return s;
+  }
+  function celda(tr, contenido) {
+    var td = document.createElement("td");
+    if (contenido instanceof Node) { td.appendChild(contenido); } else { td.textContent = contenido; }
+    tr.appendChild(td);
+  }
+  function limites(r) { return r ? fmt(r.limite_min) + " – " + fmt(r.limite_max) + " °" : "—"; }
+
+  function pintar(d) {
+    var ins = d.inspecciones, filas = $("filas");
+    filas.textContent = "";
+    if (!ins.length) {
+      var tr0 = document.createElement("tr"), td0 = document.createElement("td");
+      td0.colSpan = 7; td0.className = "muted"; td0.textContent = "Sin mediciones todavía.";
+      tr0.appendChild(td0); filas.appendChild(tr0);
+    }
+    var ap = 0, re = 0, sr = 0;
+    ins.forEach(function (i) {
+      if (i.estado === "APROBADO") ap++; else if (i.estado === "RECHAZADO") re++; else sr++;
+      var tr = document.createElement("tr");
+      celda(tr, new Date(i.fecha_hora).toLocaleString("es-CL"));
+      celda(tr, i.id_lote); celda(tr, i.id_batch); celda(tr, fmt(i.angulo) + " °");
+      celda(tr, i.receta ? i.receta.receta_nombre : "—"); celda(tr, badge(i.estado));
+      celda(tr, i.accion ? i.accion.texto + " (" + i.accion.operador + ")" : "—");
+      filas.appendChild(tr);
+    });
+    $("contadores").textContent = "✔ Aprobadas: " + ap + "   ✖ Rechazadas: " + re + "   ? Sin receta: " + sr;
+    if (ins.length) {
+      var u = ins[0], panel = $("panel");
+      $("estado").textContent = ICONO[u.estado] + " " + TEXTO[u.estado];
+      $("d-lote").textContent = u.id_lote + " / " + u.id_batch;
+      $("d-angulo").textContent = fmt(u.angulo) + " °";
+      $("d-receta").textContent = u.receta ? u.receta.receta_nombre : "Sin receta";
+      $("d-limites").textContent = limites(u.receta);
+      var nuevo = u.id !== ultimoMostrado && ultimoMostrado !== 0;
+      panel.className = "card " + u.estado + (nuevo && u.estado !== "APROBADO" ? " nuevo-rechazo" : "");
+      ultimoMostrado = u.id;
+      if (PUEDE_ACCIONAR) { $("acc-batch").textContent = u.id_batch; $("acc-enviar").disabled = false; }
+    }
+    pintarAlarmas(d);
+    pintarTurnoYRacha(d);
+  }
+
+  function pintarTurnoYRacha(d) {
+    var ti = $("turno-info");
+    ti.textContent = "";
+    if (d.turno) { ti.textContent = "Turno abierto: " + d.turno.operador + " (desde " + d.turno.inicio + ")."; }
+    else { var a = document.createElement("a"); a.href = "/turno/"; a.textContent = "abrir turno";
+      ti.appendChild(document.createTextNode("Sin turno abierto: los batches no quedan asignados a ningún operador. ")); ti.appendChild(a); }
+    var b = $("banner-racha");
+    if (d.racha) {
+      b.hidden = false; $("racha-n").textContent = d.racha.seguidos;
+      var txt = $("racha-txt"); txt.textContent = "";
+      txt.appendChild(document.createTextNode(d.racha.acusada ? "Alarma acusada por el operador. Sigue monitoreando el proceso." : "El operador debe acusar recibo e indicar el motivo de la falla. "));
+      if (!d.racha.acusada && PUEDE_ACUSAR && d.racha.alarma_id) {
+        var bt = document.createElement("button"); bt.type = "button"; bt.textContent = "Acusar recibo ahora";
+        bt.addEventListener("click", function () { abrirAcuse(d.racha.alarma_id); });
+        txt.appendChild(bt);
+      }
+    } else { b.hidden = true; }
+  }
+
+  function abrirAcuse(id) {
+    acuseAlarmaId = id; $("ac-msg").textContent = "";
+    var c = $("card-acuse"); c.hidden = false; c.scrollIntoView({behavior: "smooth", block: "center"});
+  }
+
+  function enviarAcuse() {
+    var msg = $("ac-msg");
+    fetch("/api/alarmas/" + acuseAlarmaId + "/acuse/", {
+      method: "POST", credentials: "same-origin",
+      headers: {"Content-Type": "application/json", "X-CSRFToken": CSRF},
+      body: JSON.stringify({motivo_id: parseInt($("ac-motivo").value, 10), linea_detenida: $("ac-linea").checked,
+                            velocidad_modificada: $("ac-vel").checked, comentario: $("ac-coment").value})
+    }).then(function (r) {
+      if (r.status === 201) { $("card-acuse").hidden = true; $("ac-coment").value = ""; pendientes = -1; ultimaAccion = -1; refrescar(); }
+      else if (r.status === 409) { msg.textContent = "Esa alarma ya había sido acusada."; pendientes = -1; ultimaAccion = -1; refrescar(); }
+      else { msg.textContent = "No se pudo registrar el acuse (" + r.status + ")."; }
+    }).catch(function () { msg.textContent = "Error de red al registrar el acuse."; });
+  }
+
+  function pintarAlarmas(d) {
+    $("n-alarmas").textContent = d.alarmas_pendientes;
+    var ul = $("alarmas"); ul.textContent = "";
+    d.alarmas.forEach(function (a) {
+      var li = document.createElement("li");
+      li.appendChild(badge(a.estado));
+      var t = document.createElement("span");
+      t.textContent = "Lote " + a.id_lote + " · batch " + a.id_batch + " · " + fmt(a.angulo) + " °";
+      li.appendChild(t);
+      if (a.acuse) {
+        var ac = document.createElement("span"); ac.className = "acuse-ok";
+        ac.textContent = "✔ Acusada por " + a.acuse.operador + ": " + a.acuse.motivo + (a.acuse.linea_detenida ? " · detuvo la línea" : "") + (a.acuse.velocidad_modificada ? " · ajustó velocidad" : "");
+        li.appendChild(ac);
+      } else if (PUEDE_ACUSAR) {
+        var bx = document.createElement("button"); bx.type = "button"; bx.textContent = "Acusar recibo";
+        bx.addEventListener("click", function () { abrirAcuse(a.id); });
+        li.appendChild(bx);
+      }
+      if (PUEDE_ATENDER) {
+        var b = document.createElement("button");
+        b.type = "button"; b.textContent = "Atender";
+        b.addEventListener("click", function () { atender(a.id); });
+        li.appendChild(b);
+      }
+      ul.appendChild(li);
+    });
+  }
+
+  function atender(id) {
+    var c = window.prompt("Comentario de la atención (opcional):");
+    if (c === null) return;
+    fetch("/api/alarmas/" + id + "/atender/", {
+      method: "POST", credentials: "same-origin",
+      headers: {"Content-Type": "application/json", "X-CSRFToken": CSRF},
+      body: JSON.stringify({comentario: c})
+    }).then(function (r) { if (r.ok || r.status === 409) { pendientes = -1; refrescar(); } else { alert("No se pudo atender la alarma (" + r.status + ")."); } });
+  }
+
+  function registrarAccion() {
+    if (!ultimoMostrado) return;
+    var msg = $("acc-msg");
+    fetch("/api/inspecciones/" + ultimoMostrado + "/accion/", {
+      method: "POST", credentials: "same-origin",
+      headers: {"Content-Type": "application/json", "X-CSRFToken": CSRF},
+      body: JSON.stringify({accion: $("acc-tipo").value, comentario: $("acc-coment").value})
+    }).then(function (r) {
+      if (r.status === 201) { msg.textContent = "✔ Acción registrada."; $("acc-coment").value = ""; ultimaAccion = -1; refrescar(); }
+      else { msg.textContent = "No se pudo registrar la acción (" + r.status + ")."; }
+    }).catch(function () { msg.textContent = "Error de red al registrar la acción."; });
+  }
+
+  function pintarNotifs(d) {
+    var card = $("card-notifs"), ul = $("notifs");
+    $("n-notifs").textContent = d.pendientes;
+    card.hidden = d.pendientes === 0;
+    ul.textContent = "";
+    d.notificaciones.forEach(function (n) {
+      var li = document.createElement("li"), t = document.createElement("span");
+      t.textContent = "🔒 " + new Date(n.fecha).toLocaleString("es-CL") + " — " + n.mensaje + " ";
+      var b = document.createElement("button");
+      b.type = "button"; b.textContent = "Marcar como leído";
+      b.addEventListener("click", function () {
+        fetch("/api/notificaciones/" + n.id + "/leer/", {method: "POST", credentials: "same-origin",
+          headers: {"X-CSRFToken": CSRF}}).then(consultarNotifs);
+      });
+      li.appendChild(t); li.appendChild(b); ul.appendChild(li);
+    });
+  }
+
+  function consultarNotifs() {
+    fetch("/api/notificaciones/", {credentials: "same-origin"})
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d) pintarNotifs(d); })
+      .catch(function () {});
+  }
+
+  function refrescar() {
+    if (consultando) return;           // evita peticiones solapadas si el servidor responde lento
+    consultando = true;
+    fetch("/api/historico/?desde_id=" + ultimoId + "&pend=" + pendientes + "&acc=" + ultimaAccion, {credentials: "same-origin"})
+      .then(function (r) {
+        $("aviso").style.display = "none";
+        if (r.status === 401 || r.status === 403) { window.location = "/login/"; return null; }
+        if (r.status === 204) return null;
+        if (!r.ok) throw new Error(r.status);
+        return r.json();
+      })
+      .then(function (d) { if (d) { ultimoId = d.ultimo_id; pendientes = d.alarmas_pendientes; ultimaAccion = d.ultima_accion_id; pintar(d); } })
+      .catch(function () { $("aviso").style.display = "block"; })
+      .finally(function () { consultando = false; });
+  }
+  if (PUEDE_ACCIONAR) { $("acc-enviar").addEventListener("click", registrarAccion); }
+  if (PUEDE_ACUSAR) { $("ac-enviar").addEventListener("click", enviarAcuse); $("ac-cancelar").addEventListener("click", function () { $("card-acuse").hidden = true; }); }
+  if (VE_NOTIFS) { consultarNotifs(); setInterval(consultarNotifs, 5000); }
+  refrescar();
+  setInterval(refrescar, 2000);
+})();
+</script>
+{% endblock %}
