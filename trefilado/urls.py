@@ -1,7 +1,6 @@
 from django.urls import path
-from . import views_recetas
 
-from . import views
+from . import views, views_recetas
 
 urlpatterns = [
     path("", views.dashboard_view, name="dashboard"),
@@ -18,9 +17,9 @@ urlpatterns = [
     path("api/inspecciones/<int:inspeccion_id>/accion/", views.registrar_accion_api, name="api_accion"),
     path("api/notificaciones/", views.api_notificaciones, name="api_notificaciones"),
     path("api/notificaciones/<int:notificacion_id>/leer/", views.leer_notificacion_api, name="api_leer_notificacion"),
-    path("salud/", views.salud, name="salud"),
     path("recetas/", views_recetas.RecetaList.as_view(), name="receta_list"),
     path("recetas/nueva/", views_recetas.RecetaCreate.as_view(), name="receta_create"),
     path("recetas/<int:pk>/editar/", views_recetas.RecetaUpdate.as_view(), name="receta_update"),
     path("recetas/<int:pk>/borrar/", views_recetas.RecetaDelete.as_view(), name="receta_delete"),
+    path("salud/", views.salud, name="salud"),
 ]
