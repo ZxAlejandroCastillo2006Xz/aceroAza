@@ -15,3 +15,9 @@
    `python manage.py crear_demo` (imprime el token del simulador).
 6. Simulador contra la web: `python simulador/simulador_final.py --url https://<app>.onrender.com` con `API_TOKEN_SIMULADOR`.
 7. El plan gratuito de Render se duerme tras 15 min sin visitas: abre la página antes de presentar.
+
+## Seguridad de la conexión a la base (recomendado)
+`DB_SSLMODE=require` cifra pero **no verifica** la identidad del servidor. Para producción usa verificación completa:
+descarga el certificado raíz de tu proveedor (en AWS RDS: `global-bundle.pem`; en Neon el CA del sistema sirve), guárdalo en `certs/` y define
+`DB_SSLROOTCERT=certs/<archivo>.pem`: la aplicación activa `sslmode=verify-full` automáticamente. Usa además un usuario de BD sin privilegios de administrador
+(nunca el maestro) y sigue `docs/RESPALDO_Y_RECUPERACION.md` y `docs/PLAN_DE_MANTENCION.md`.

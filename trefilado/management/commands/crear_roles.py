@@ -10,11 +10,14 @@ PERMISOS = {
                    "add_accionoperador", "view_accionoperador",
                    "view_turno", "add_turno", "change_turno", "add_acusealarma", "view_acusealarma",
                    "view_solicitudmantenimiento", "add_solicitudmantenimiento", "change_solicitudmantenimiento"],
+    # Calidad: audita sin operar la línea. Solo lectura + histórico, informe, recetas y la observación del lote.
+    "Calidad": ["view_inspeccion", "view_alarma", "view_receta", "view_lote", "ver_historico_completo",
+                "editar_observacion", "view_accionoperador", "view_turno", "view_acusealarma"],
 }
 
 
 class Command(BaseCommand):
-    help = "Crea/actualiza los grupos Operador, Supervisor y Administrador con sus permisos (RBAC)."
+    help = "Crea/actualiza los grupos Operador, Supervisor, Calidad y Administrador con sus permisos (RBAC)."
 
     def handle(self, *args, **opts):
         for nombre, codigos in PERMISOS.items():
@@ -27,4 +30,4 @@ class Command(BaseCommand):
         todos = Permission.objects.filter(content_type__app_label="trefilado") | Permission.objects.filter(
             content_type__app_label="auth", content_type__model__in=["user", "group"])
         admin.permissions.set(todos)
-        self.stdout.write(self.style.SUCCESS("Roles listos: Operador, Supervisor, Administrador"))
+        self.stdout.write(self.style.SUCCESS("Roles listos: Operador, Supervisor, Calidad, Administrador"))

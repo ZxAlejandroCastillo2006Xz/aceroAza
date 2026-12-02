@@ -2,19 +2,25 @@
 {% block titulo %}Dashboard{% endblock %}
 {% block extra_css %}
 <style nonce="{{ csp_nonce }}">
-#panel{border-left:12px solid var(--borde)}
-#panel.APROBADO{border-left-color:var(--ok)}
-#panel.RECHAZADO{border-left-color:var(--mal);border:3px solid var(--mal);border-left-width:14px}
-#panel.SIN_RECETA{border-left-color:var(--sin)}
-#estado{font-size:2rem;font-weight:800;margin:.2rem 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.8rem}
-.dato b{display:block;font-size:1.5rem}
-#aviso{display:none;background:#5c4400;border:1px solid #b88600;padding:.6rem 1rem;border-radius:8px;margin-bottom:1rem}
-#banner-racha{border-left:8px solid #ef4444;background:#2a1212}#banner-racha h2{color:#ff9b9b}
-#turno-info{margin:.2rem 0 1rem}#form-acuse{display:flex;flex-wrap:wrap;gap:.8rem;align-items:flex-end}
-.acuse-ok{color:#6ee7a0;font-size:.9rem}.codigo{font-family:ui-monospace,Consolas,monospace;letter-spacing:.08em}
-#notifs li{margin:.3rem 0}#form-accion{display:flex;flex-wrap:wrap;gap:.6rem;align-items:flex-end}
-#alarmas li{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.4rem 0}
+#panel{border-left:10px solid var(--borde);padding:1.4rem 1.6rem}
+#panel.APROBADO{border-left-color:var(--ok);background:linear-gradient(90deg,var(--ok-fondo),var(--panel) 55%)}
+#panel.RECHAZADO{border-color:var(--mal);border-left-color:var(--mal);border-left-width:10px;background:linear-gradient(90deg,var(--mal-fondo),var(--panel) 60%)}
+#panel.SIN_RECETA{border-left-color:var(--sin);background:linear-gradient(90deg,var(--sin-fondo),var(--panel) 55%)}
+#estado{font-size:clamp(2rem,5vw,3rem);font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:.3rem 0 1.1rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1rem 1.5rem}
+.dato{border-top:1px solid var(--borde);padding-top:.6rem}
+.dato .muted{font-size:.84rem}
+.dato b{display:block;font-size:1.55rem;font-weight:650;font-variant-numeric:tabular-nums;margin-top:.1rem}
+#aviso{display:none;background:#4a3800;border:1px solid #b88600;padding:.6rem 1rem;border-radius:10px;margin-bottom:1rem}
+#banner-racha{border:2px solid var(--mal);border-left-width:10px;background:var(--mal-fondo)}#banner-racha h2{color:#ffb3b3;font-size:1.25rem}
+#turno-info{margin:0 0 1rem;font-size:.92rem}
+#form-acuse,#form-accion{display:flex;flex-wrap:wrap;gap:.9rem;align-items:flex-end}
+#form-acuse label input[type=checkbox],#form-accion label input[type=checkbox]{margin-right:.4rem}
+.acuse-ok{color:#6ee7a0;font-size:.9rem}.codigo{font-family:var(--mono);letter-spacing:.04em}
+#notifs li{margin:.3rem 0}
+#contadores{font-size:1rem;font-variant-numeric:tabular-nums}
+#alarmas li{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.5rem 0;padding:.6rem .8rem;background:var(--panel2);border-radius:8px}
+td:nth-child(2),td:nth-child(3){font-family:var(--mono);font-size:.9rem}
 @keyframes pulso{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.0)}50%{box-shadow:0 0 0 6px rgba(255,255,255,.35)}}
 #panel.nuevo-rechazo{animation:pulso 1s 2}          /* 2 pulsos como máximo (WCAG 2.3.1) */
 @media (prefers-reduced-motion:reduce){#panel.nuevo-rechazo{animation:none}}

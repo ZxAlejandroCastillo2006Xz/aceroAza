@@ -22,7 +22,7 @@ class Command(BaseCommand):
         call_command("crear_roles")
         for nombre, grupo, staff, nom, ape in (
                 ("operador1", "Operador", False, "Carlos", "Muñoz"), ("operador2", "Operador", False, "Daniela", "Rojas"),
-                ("supervisor", "Supervisor", True, "Marcela", "Soto"), ("admin_aza", "Administrador", True, "Andrés", "Pérez")):
+                ("supervisor", "Supervisor", True, "Marcela", "Soto"), ("calidad1", "Calidad", False, "Paula", "Vera"), ("admin_aza", "Administrador", True, "Andrés", "Pérez")):
             u, _ = User.objects.get_or_create(username=nombre, defaults={"is_staff": staff})
             if not u.first_name:                                   # no pisa nombres que ya hayan editado
                 u.first_name, u.last_name = nom, ape

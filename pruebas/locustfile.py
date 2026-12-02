@@ -84,14 +84,17 @@ RAFAGA_TOTAL = int(os.environ.get("AZA_RAFAGA", "100"))
 class RafagaUser(HttpUser):
     """PR-03: ráfaga de RAFAGA_TOTAL mediciones sin pausa (5 clientes en paralelo). Se detiene sola
     cuando TODAS las solicitudes enviadas ya recibieron respuesta."""
-    wait_time = constant(0)
+    def wait_time(self):
+        # Método (no asignación de instancia): Locust lo invoca como self.wait_time().
+        # Antes se reasignaba `self.wait_time = constant(1)` y fallaba con
+        # "missing 1 required positional argument: 'instance'" (error registrado en PR-03_exceptions.csv).
+        return 1 if _enviados[0] >= RAFAGA_TOTAL else 0
 
     @task
     def enviar(self):
         with _lock:
             if _enviados[0] >= RAFAGA_TOTAL:
-                self.wait_time = constant(1)       # ya no se envía más; solo se espera el cierre
-                return
+                return                             # ya no se envía más; solo se espera el cierre
             _enviados[0] += 1
         try:
             with self.client.post("/api/inspeccion/", json=_medicion(CODIGO_RAFAGA), name="POST /api/inspeccion/ (ráfaga)",

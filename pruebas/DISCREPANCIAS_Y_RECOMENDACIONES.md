@@ -14,6 +14,9 @@ Resumen de lo ocurrido durante el desarrollo y la verificación (estado al 20/11
 | 7 | Análisis estático sin hallazgos | **1 hallazgo bajo** (B311, `random`) en el comando de datos simulados | Uso de `random` para datos de prueba, no criptográfico | Marcado con `# nosec B311` y justificación | Integrar bandit al flujo de entrega | Verificado (0 hallazgos) |
 | 8 | Suite verde tras agregar un parámetro a la configuración | Falló `test_admin_edita_la_tabla…` | El formulario exigía el campo nuevo `rechazos_seguidos_alerta` | Prueba actualizada | Las pruebas detectaron la regresión: mantenerlas en cada cambio | Verificado |
 
+| 9 | PR-03 (ráfaga de 100) se completa | Excepción de Locust: `missing 1 required positional argument: 'instance'` (`evidencias/PR-03_exceptions.csv`) | Se reasignaba `self.wait_time = constant(1)` en la instancia | `wait_time` pasó a ser un método de la clase | Volver a ejecutar PR-03 contra la base en la nube y archivar el CSV | Corregido (re-ejecutar y registrar) |
+| 10 | El perfil Calidad se diferencia del Supervisor | No existía el rol | Solo había Operador, Supervisor y Administrador | Rol Calidad de solo lectura + histórico e informe (`tests_roles.py`) | Definir con AZA si Calidad debe editar observaciones | Verificado |
+
 ## Recomendaciones generales
 1. **Integración continua**: ejecutar la suite, bandit y pip-audit en cada `push` (GitHub Actions).
 2. **Pruebas de rendimiento contra PostgreSQL** y guardar los resultados como evidencia (el CSV de Locust de la entrega anterior corresponde a otra versión).
