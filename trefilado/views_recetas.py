@@ -17,7 +17,8 @@ from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 from .models import Receta
 from .seguridad import ip_cliente, registrar_evento
 
-CAMPOS = ["nombre", "espesor_mm", "materialidad", "limite_min", "limite_max"]
+CAMPOS = ["codigo", "nombre", "espesor_mm", "materialidad", "rendimiento_palanquilla_m",
+          "limite_min", "angulo_ideal", "limite_max"]
 
 
 class _Permiso(PermissionRequiredMixin):

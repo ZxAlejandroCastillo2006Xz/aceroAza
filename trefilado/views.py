@@ -2,73 +2,38 @@ import csv
 import json
 import logging
 import math
-from django.contrib.auth.mixins import PermissionRequiredMixin
-from django.contrib import messages
-from django.db.models import ProtectedError
-from django.shortcuts import redirect
-from django.urls import reverse_lazy
-from django.views.generic import ListView, CreateView, UpdateView, DeleteView
-
-from .models import Receta
-
-CAMPOS = ["nombre", "espesor_mm", "materialidad", "limite_min", "limite_max"]
-from datetime import date, datetime
+import re
+import unicodedata
+from datetime import date, datetime, timedelta
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
+from django import forms
+from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.signals import user_login_failed
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import PermissionDenied
 from django.core.mail import send_mail
 from django.core.paginator import Paginator
 from django.db import DatabaseError, IntegrityError, connection, transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Exists, OuterRef, Q
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from . import captcha as captcha_mod
 from . import informe as informe_mod
-from .models import (AccionOperador, AcuseAlarma, Alarma, ConfiguracionSeguridad, Estado, Inspeccion, Lote, MotivoFalla,
-                     NotificacionBloqueo, SolicitudMantenimiento, Turno, componer_codigo_batch, nombre_visible)
+from .capturas import CapturaInvalida, procesar_captura
+from .models import (AccionOperador, AcuseAlarma, Alarma, CapturaInspeccion, ConfiguracionSeguridad, Estado, Inspeccion, Lote, MotivoFalla,
+                     NotificacionBloqueo, Receta, SolicitudMantenimiento, Turno, componer_codigo_batch, nombre_visible)
 from .seguridad import api_permiso, autenticar_dispositivo, ip_cliente, registrar_evento
 
-CAMPOS = ["nombre", "espesor_mm", "materialidad", "limite_min", "limite_max"]
-class RecetaList(PermissionRequiredMixin, ListView):
-    permission_required = "trefilado.view_receta"
-    model = Receta
-    template_name = "trefilado/receta_list.html"
 
-
-class RecetaCreate(PermissionRequiredMixin, CreateView):
-    permission_required = "trefilado.add_receta"
-    model = Receta
-    fields = CAMPOS
-    template_name = "trefilado/receta_form.html"
-    success_url = reverse_lazy("receta_list")
-
-
-class RecetaUpdate(PermissionRequiredMixin, UpdateView):
-    permission_required = "trefilado.change_receta"
-    model = Receta
-    fields = CAMPOS
-    template_name = "trefilado/receta_form.html"
-    success_url = reverse_lazy("receta_list")
-
-
-class RecetaDelete(PermissionRequiredMixin, DeleteView):
-    permission_required = "trefilado.delete_receta"
-    model = Receta
-    template_name = "trefilado/receta_confirm_delete.html"
-    success_url = reverse_lazy("receta_list")
-
-    def form_valid(self, form):
-        try:
-            return super().form_valid(form)
-        except ProtectedError:
-            messages.error(self.request, "No se puede borrar: hay lotes que usan esta receta.")
-            return redirect("receta_list")
 log = logging.getLogger(__name__)
 MAX_JSON_BYTES = 4096
 
@@ -86,8 +51,11 @@ def registrar_inspeccion_api(request):
         return _error("Demasiadas solicitudes", 429)
     if dispositivo is None:
         return _error("No autorizado", 401)
+    cuerpo = _leer_cuerpo(request, settings.API_MAX_CUERPO)
+    if cuerpo is None:
+        return _error("Cuerpo demasiado grande", 413)
     try:
-        datos = json.loads(request.body)
+        datos = json.loads(cuerpo)
         if not isinstance(datos, dict):
             raise ValueError
     except (ValueError, UnicodeDecodeError):
@@ -98,9 +66,9 @@ def registrar_inspeccion_api(request):
     meta = datos.get("datos_simulador_json", {})
     if not id_lote or not sufijo_batch:
         return _error("Faltan id_lote o id_batch", 400)
-    id_batch = componer_codigo_batch(id_lote, sufijo_batch)      # batch = lote + código extra "XX"
+    id_batch = componer_codigo_batch(id_lote, sufijo_batch)      # "<lote>-BXX-HHMM" (código que habla)
     if id_batch is None:
-        return _error("id_batch debe ser el código extra de 2 dígitos del lote (XX)", 400)
+        return _error("id_batch debe ser el número de batch de 2 dígitos (XX o BXX)", 400)
     if isinstance(datos.get("angulo"), bool):
         return _error("angulo debe ser numérico", 400)
     try:
@@ -111,6 +79,12 @@ def registrar_inspeccion_api(request):
         return _error("angulo fuera del rango físico permitido", 400)
     if not isinstance(meta, dict) or len(json.dumps(meta)) > MAX_JSON_BYTES:
         return _error("datos_simulador_json inválido", 400)
+    captura = None
+    if datos.get("captura_b64") not in (None, ""):
+        try:
+            captura = procesar_captura(datos["captura_b64"])          # se valida antes de tocar la base de datos
+        except CapturaInvalida as e:
+            return _error(str(e), 400)
 
     try:
         with transaction.atomic():
@@ -125,19 +99,36 @@ def registrar_inspeccion_api(request):
                 dentro = receta.limite_min <= angulo <= receta.limite_max
                 estado = Estado.APROBADO if dentro else Estado.RECHAZADO
                 meta["evaluacion"] = {
-                    "receta_id": receta.id, "receta_nombre": receta.nombre,
-                    "limite_min": receta.limite_min, "limite_max": receta.limite_max}
+                    "receta_id": receta.id, "receta_codigo": receta.codigo, "receta_nombre": receta.nombre,
+                    "limite_min": receta.limite_min, "limite_max": receta.limite_max,
+                    "angulo_ideal": receta.angulo_ideal,
+                    "desvio_ideal": round(angulo - receta.angulo_ideal, 2) if receta.angulo_ideal is not None else None}
             turno = Turno.objects.filter(abierto=True).first()           # el batch queda ligado al operador de turno
             insp = Inspeccion.objects.create(
                 lote=lote, id_batch=id_batch, angulo_medido=angulo, dispositivo=dispositivo,
                 estado=estado, datos_simulador_json=meta, turno=turno, operador=turno.operador if turno else None)
+            if captura:
+                CapturaInspeccion.objects.create(inspeccion=insp, **captura)
             if estado != Estado.APROBADO:
                 alarma = Alarma.objects.create(inspeccion=insp)
                 transaction.on_commit(lambda: _notificar(alarma.pk))
     except DatabaseError:
         log.exception("Falla de persistencia al registrar inspección")
         return _error("Servicio no disponible", 503)
-    return JsonResponse({"id": insp.id, "estado": estado}, status=201)
+    return JsonResponse({"id": insp.id, "estado": estado, "id_batch": insp.id_batch, "captura": bool(captura)}, status=201)
+
+
+def _leer_cuerpo(request, limite):
+    """Lee el cuerpo con un límite propio. Solo esta API lo necesita (la imagen en base64 supera los 64 KB del
+    resto del sitio), así que no se sube DATA_UPLOAD_MAX_MEMORY_SIZE para todos. None si excede el límite."""
+    try:
+        largo = int(request.META.get("CONTENT_LENGTH") or 0)
+    except ValueError:
+        return None
+    if largo > limite:
+        return None
+    datos = request.read(limite + 1)
+    return None if len(datos) > limite else datos
 
 
 def _notificar(alarma_id):
@@ -161,6 +152,7 @@ def _serializar(i):
         "fecha_hora": timezone.localtime(i.fecha_hora).isoformat(),
         "receta": i.receta_evaluada,
         "accion": _serializar_accion(i),
+        "captura_url": f"/inspecciones/{i.id}/captura.jpg" if getattr(i, "tiene_captura", False) else None,
     }
 
 
@@ -179,6 +171,7 @@ def dashboard_view(request):
         "puede_atender": request.user.has_perm("trefilado.change_alarma"),
         "puede_accionar": request.user.has_perm("trefilado.add_accionoperador"),
         "ve_notificaciones": request.user.has_perm("trefilado.view_notificacionbloqueo"),
+        "puede_desbloquear": request.user.has_perm("trefilado.desbloquear_usuario"),
         "acciones": AccionOperador.Accion.choices,
         "puede_acusar": request.user.has_perm("trefilado.add_acusealarma"),
         "motivos": MotivoFalla.objects.filter(activo=True)})
@@ -199,7 +192,8 @@ def api_historico(request):
             return HttpResponse(status=204)
     except (KeyError, ValueError):
         pass
-    qs = Inspeccion.objects.select_related("lote").prefetch_related("acciones__operador").order_by("-id")[:20]
+    qs = (Inspeccion.objects.select_related("lote").prefetch_related("acciones__operador")
+          .annotate(tiene_captura=Exists(CapturaInspeccion.objects.filter(inspeccion=OuterRef("pk")))).order_by("-id"))[:20]
     alarmas = Alarma.objects.filter(estado=Alarma.EstadoAlarma.PENDIENTE).select_related(
         "inspeccion__lote", "acuse__motivo", "acuse__operador").order_by("-creada_en")[:10]
     turno = Turno.objects.filter(abierto=True).select_related("operador").first()
@@ -422,14 +416,38 @@ def registrar_accion_api(request, inspeccion_id):
     return JsonResponse({"id": a.id, "accion": a.accion}, status=201)
 
 
-# ---------------------------------------------------------------- Notificaciones al administrador
+# ---------------------------------------------------------------- Notificaciones de bloqueo (Supervisor y Administrador)
 @require_GET
 @api_permiso("trefilado.view_notificacionbloqueo")
 def api_notificaciones(request):
     qs = NotificacionBloqueo.objects.filter(leida=False)
     return JsonResponse({"pendientes": qs.count(), "notificaciones": [
-        {"id": n.id, "mensaje": n.mensaje, "fecha": timezone.localtime(n.fecha).isoformat()}
+        {"id": n.id, "usuario": n.usuario, "mensaje": n.mensaje, "fecha": timezone.localtime(n.fecha).isoformat()}
         for n in qs[:10]]})
+
+
+@require_POST
+@api_permiso("trefilado.desbloquear_usuario")
+def desbloquear_usuario_api(request, notificacion_id):
+    """Habilitación rápida: borra los intentos fallidos del usuario (django-axes) para que vuelva a entrar de inmediato.
+    Queda auditado con el nombre de quien desbloqueó. Todos los avisos pendientes de ese usuario se cierran."""
+    from axes.utils import reset
+    n = NotificacionBloqueo.objects.filter(pk=notificacion_id).first()
+    if n is None:
+        return _error("Notificación inexistente", 404)
+    if not n.usuario:
+        return _error("El aviso no tiene un usuario asociado", 400)
+    borrados = reset(username=n.usuario)
+    for ip in NotificacionBloqueo.objects.filter(usuario=n.usuario, leida=False).values_list("ip", flat=True):
+        captcha_mod.limpiar_ip(ip)
+    captcha_mod.limpiar_ip(n.ip)
+    ahora = timezone.now()
+    NotificacionBloqueo.objects.filter(usuario=n.usuario, leida=False).update(
+        leida=True, leida_por=request.user, leida_en=ahora, desbloqueado_por=request.user, desbloqueado_en=ahora)
+    NotificacionBloqueo.objects.filter(pk=n.pk).update(desbloqueado_por=request.user, desbloqueado_en=ahora)
+    registrar_evento("DESBLOQUEO", request.user.get_username(), ip_cliente(request),
+                     f"Desbloqueó a «{n.usuario}» ({borrados} registro(s) de intentos borrados)")
+    return JsonResponse({"usuario": n.usuario, "desbloqueado": True})
 
 
 @require_POST
@@ -453,6 +471,111 @@ def informe_view(request):
         "umbral": informe_mod.UMBRAL_RECHAZO, "min_batches": informe_mod.MIN_BATCHES,
         "dias_proy": informe_mod.DIAS_PROYECCION, "min_dias": informe_mod.MIN_DIAS_PROYECCION,
         "f": {"desde": desde.isoformat(), "hasta": hasta.isoformat()}})
+
+
+def _periodo_lado(get, prefijo, aviso):
+    """Fechas de un lado de la comparación (?a_desde=&a_hasta=). Por defecto, los últimos 30 días."""
+    hoy = timezone.localdate()
+    try:
+        hasta = date.fromisoformat(get.get(prefijo + "hasta", "")) if get.get(prefijo + "hasta") else hoy
+        desde = date.fromisoformat(get.get(prefijo + "desde", "")) if get.get(prefijo + "desde") else hasta - timedelta(days=29)
+    except ValueError:
+        aviso.append(f"Fecha inválida en el trabajador {prefijo[0].upper()}: se usaron los últimos 30 días.")
+        desde, hasta = hoy - timedelta(days=29), hoy
+    if desde > hasta:
+        desde, hasta = hasta, desde
+        aviso.append(f"Las fechas del trabajador {prefijo[0].upper()} estaban invertidas: se intercambiaron.")
+    return desde, hasta
+
+
+def _armar_comparacion(request, auditar):
+    """Lee el filtro (?a_op=&a_desde=&a_hasta=&b_op=&b_desde=&b_hasta=&receta=) y calcula la comparación.
+    La usan la pantalla y la exportación CSV, así ambas muestran exactamente los mismos números."""
+    g, avisos = request.GET, []
+    lista = informe_mod.trabajadores()
+    a_desde, a_hasta = _periodo_lado(g, "a_", avisos)
+    b_desde, b_hasta = _periodo_lado(g, "b_", avisos)
+    receta = Receta.objects.filter(pk=g["receta"]).first() if g.get("receta", "").isdigit() else None
+    op_a = lista.filter(pk=g["a_op"]).first() if g.get("a_op", "").isdigit() else None
+    op_b = lista.filter(pk=g["b_op"]).first() if g.get("b_op", "").isdigit() else None
+    a = b = comp = None
+    if op_a and op_b:
+        a = informe_mod.resumen_trabajador(op_a, a_desde, a_hasta, receta)
+        b = informe_mod.resumen_trabajador(op_b, b_desde, b_hasta, receta)
+        comp = informe_mod.comparar_trabajadores(a, b)
+        registrar_evento(auditar, request.user.get_username(), ip_cliente(request),
+                         f"{op_a.username} {a_desde}..{a_hasta} vs {op_b.username} {b_desde}..{b_hasta}")
+    elif "a_op" in g or "b_op" in g:
+        avisos.append("Elige un trabajador en cada lado.")
+    f = {"a_op": g.get("a_op", ""), "b_op": g.get("b_op", ""), "receta": g.get("receta", ""),
+         "a_desde": a_desde.isoformat(), "a_hasta": a_hasta.isoformat(),
+         "b_desde": b_desde.isoformat(), "b_hasta": b_hasta.isoformat()}
+    return {"operadores": lista, "recetas": Receta.objects.all(), "receta_sel": receta, "avisos": avisos,
+            "a": a, "b": b, "comp": comp, "min_batches": informe_mod.MIN_BATCHES, "f": f,
+            "filtro_url": urlencode({k: v for k, v in f.items() if v}), "generado": timezone.localtime()}
+
+
+@login_required
+@permission_required("trefilado.ver_historico_completo", raise_exception=True)
+@require_GET
+def comparar_view(request):
+    """Compara dos trabajadores, cada uno en su propio período (p. ej. Juan en oct-2019 vs. Pepe en jun-2026)."""
+    return render(request, "trefilado/comparar.html", _armar_comparacion(request, "COMPARACION"))
+
+
+def _num(valor):
+    """Número con coma decimal para que Excel en español lo reconozca como número (no como texto o fecha)."""
+    if valor is None:
+        return ""
+    return f"{valor:g}".replace(".", ",") if isinstance(valor, float) else str(valor)
+
+
+@login_required
+@permission_required("trefilado.ver_historico_completo", raise_exception=True)
+@require_GET
+def comparar_csv(request):
+    """Exporta la comparación de trabajadores (indicadores, detalle por receta y acciones) para Excel."""
+    ctx = _armar_comparacion(request, "EXPORTACION")
+    a, b, comp = ctx["a"], ctx["b"], ctx["comp"]
+    if comp is None:
+        return redirect(f"{reverse('comparar')}?{ctx['filtro_url']}")
+    resp = HttpResponse(content_type="text/csv; charset=utf-8")
+    nombre = unicodedata.normalize("NFKD", f"comparacion_{a['nombre']}_vs_{b['nombre']}".replace(" ", "_"))
+    nombre = nombre.encode("ascii", "ignore").decode()          # Muñoz -> Munoz (nombre de archivo seguro)
+    resp["Content-Disposition"] = f'attachment; filename="{re.sub(r"[^A-Za-z0-9_.-]", "", nombre)}.csv"'
+    resp.write("\ufeff")                                   # BOM: Excel reconoce UTF-8 (tildes y ñ)
+    w = csv.writer(resp, delimiter=";")
+    t = lambda *celdas: w.writerow([_celda_csv(c) for c in celdas])      # textos: protegidos contra fórmulas
+    t("Comparación de trabajadores — Aceros AZA")
+    t("Generado", f"{ctx['generado']:%d/%m/%Y %H:%M}", "por", request.user.get_full_name() or request.user.get_username())
+    t("Trabajador A", a["nombre"], "período", f"{a['desde']:%d/%m/%Y} – {a['hasta']:%d/%m/%Y}")
+    t("Trabajador B", b["nombre"], "período", f"{b['desde']:%d/%m/%Y} – {b['hasta']:%d/%m/%Y}")
+    t("Receta", ctx["receta_sel"].nombre if ctx["receta_sel"] else "Todas")
+    t("Conclusión", comp["conclusion"] or f"Datos insuficientes para concluir (mínimo {ctx['min_batches']} batches evaluados por lado).")
+    for aviso in comp["avisos"]:
+        t("Aviso", aviso)
+    w.writerow([])
+    t("Indicador", f"A · {a['nombre']}", f"B · {b['nombre']}", "Diferencia (B − A)", "Unidad", "Mejor")
+    for fila in comp["tabla"]:
+        dif = fila["dif"] or {}
+        unidad = "pp" if fila["unidad"] == "%" else fila["unidad"]
+        w.writerow([_celda_csv(fila["titulo"]), _num(fila["a"]), _num(fila["b"]), _num(dif.get("valor")),
+                    _celda_csv(fila["unidad"] and unidad), {"A": "A", "B": "B"}.get(dif.get("mejor"), "")])
+    w.writerow([])
+    t("Detalle por receta")
+    t("Trabajador", "Receta", "Batches", "Evaluados", "% éxito", "% error")
+    for lado, r in (("A", a), ("B", b)):
+        for x in r["recetas"]:
+            w.writerow([_celda_csv(f"{lado} · {r['nombre']}"), _celda_csv(x["nombre"]), x["total"], x["evaluados"],
+                        _num(x["tasa_exito"]), _num(x["tasa_error"])])
+    w.writerow([])
+    t("Actividad", f"A · {a['nombre']}", f"B · {b['nombre']}")
+    for etiqueta, campo in (("Turnos", "turnos"), ("Días con producción", "dias_con_datos"),
+                            ("Alarmas", "alarmas"), ("Alarmas acusadas", "acusadas")):
+        w.writerow([_celda_csv(etiqueta), a[campo], b[campo]])
+    for (texto, na), (_, nb) in zip(a["acciones"], b["acciones"]):
+        w.writerow([_celda_csv(texto), na, nb])
+    return resp
 
 
 def _celda_csv(valor):
@@ -488,13 +611,20 @@ def informe_csv(request):
 @login_required
 @permission_required("trefilado.ver_historico_completo", raise_exception=True)
 def historico_view(request):
-    qs = Inspeccion.objects.select_related("lote", "lote__receta")
+    qs = Inspeccion.objects.select_related("lote", "lote__receta", "operador")
     lote, estado = request.GET.get("lote", "").strip(), request.GET.get("estado", "")
     desde, hasta = request.GET.get("desde", ""), request.GET.get("hasta", "")
+    operador, receta = request.GET.get("operador", ""), request.GET.get("receta", "")
     if lote:
         qs = qs.filter(lote__id_lote__icontains=lote)
     if estado in Estado.values:
         qs = qs.filter(estado=estado)
+    if operador == "ninguno":
+        qs = qs.filter(operador__isnull=True)          # batches que llegaron sin turno abierto
+    elif operador.isdigit():
+        qs = qs.filter(operador_id=int(operador))
+    if receta.isdigit():
+        qs = qs.filter(lote__receta_id=int(receta))
     for campo, valor in (("fecha_hora__date__gte", desde), ("fecha_hora__date__lte", hasta)):
         if valor:
             try:
@@ -502,9 +632,11 @@ def historico_view(request):
             except ValueError:
                 qs = qs.none()          # fecha inválida: sin resultados, nunca error 500
     pagina = Paginator(qs, 25).get_page(request.GET.get("p"))
+    f = {"lote": lote, "estado": estado, "desde": desde, "hasta": hasta, "operador": operador, "receta": receta}
     return render(request, "trefilado/historico.html", {
-        "pagina": pagina, "estados": Estado.choices,
-        "f": {"lote": lote, "estado": estado, "desde": desde, "hasta": hasta}})
+        "pagina": pagina, "estados": Estado.choices, "f": f,
+        "operadores": informe_mod.trabajadores(), "recetas": Receta.objects.all(),
+        "filtros_url": urlencode({k: v for k, v in f.items() if v})})   # para conservar el filtro al paginar
 
 
 @login_required
@@ -520,7 +652,26 @@ def inspeccion_detalle(request, pk):
         insp.save(update_fields=["observacion"])
         return redirect("inspeccion_detalle", pk=insp.pk)
     return render(request, "trefilado/detalle.html", {
-        "i": insp, "puede_editar": puede_editar, "acciones": insp.acciones.select_related("operador")})
+        "i": insp, "captura": CapturaInspeccion.objects.filter(inspeccion=insp).defer("imagen").first(), "puede_editar": puede_editar, "acciones": insp.acciones.select_related("operador")})
+
+
+@login_required
+@permission_required("trefilado.view_inspeccion", raise_exception=True)
+@require_GET
+def captura_view(request, pk):
+    """Entrega la foto del batch solo a usuarios con sesión y permiso (no es un archivo público)."""
+    c = get_object_or_404(CapturaInspeccion.objects.only("imagen", "sha256"), inspeccion_id=pk)
+    resp = HttpResponse(bytes(c.imagen), content_type="image/jpeg")
+    resp["Content-Disposition"] = f'inline; filename="captura_{pk}.jpg"'
+    resp["ETag"] = f'"{c.sha256}"'
+    return resp
+
+
+# ---------------------------------------------------------------- Acerca de (versión y autoría)
+@require_GET
+def acerca_view(request):
+    """Pública: no muestra datos de producción, solo la versión y el equipo desarrollador."""
+    return render(request, "trefilado/acerca.html")
 
 
 # ---------------------------------------------------------------- Salud del servicio
@@ -546,13 +697,37 @@ def _leer_visita(valor):
         return None
 
 
+class LoginForm(AuthenticationForm):
+    """Login con CAPTCHA condicional: se verifica ANTES de autenticar, así un script no puede seguir probando claves."""
+    captcha = forms.CharField(label="Verificación", required=False, max_length=4,
+                              widget=forms.TextInput(attrs={"inputmode": "numeric", "autocomplete": "off"}))
+
+    def clean(self):
+        if captcha_mod.requerido(self.request):
+            if not captcha_mod.verificar(self.request, self.cleaned_data.get("captcha", "")):
+                usuario = self.cleaned_data.get("username", "")
+                registrar_evento("CAPTCHA_FALLIDO", usuario, ip_cliente(self.request))
+                # Cuenta como intento fallido: django-axes lo suma y el bloqueo sigue funcionando igual.
+                user_login_failed.send(sender=__name__, credentials={"username": usuario}, request=self.request)
+                raise forms.ValidationError("Verificación incorrecta o vencida. Resuelve la suma nueva.", code="captcha")
+        return super().clean()
+
+
 class LoginConCookie(LoginView):
     """Inicio de sesión que usa una cookie funcional con la fecha de la última visita.
 
     - LECTURA:  al entrar, lee la cookie 'ultima_visita' del navegador.
     - CREACIÓN: al terminar el login, la renueva con la fecha y hora actuales (30 días).
     - USO:      la visita anterior se guarda en la sesión y base.html la muestra al usuario.
+    Tras N intentos fallidos desde la misma IP pide un CAPTCHA (ver trefilado/captcha.py).
     """
+    form_class = LoginForm
+
+    def get_context_data(self, **kw):
+        ctx = super().get_context_data(**kw)
+        if captcha_mod.requerido(self.request):
+            ctx["pregunta_captcha"] = captcha_mod.nuevo_desafio(self.request)   # una suma nueva en cada intento
+        return ctx
 
     def form_valid(self, form):
         anterior = _leer_visita(self.request.COOKIES.get(COOKIE_VISITA))

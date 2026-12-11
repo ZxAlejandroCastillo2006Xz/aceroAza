@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titulo %}Acerca de{% endblock %}
+{% block contenido %}
+<h1>Acerca de</h1>
+<section class="card" aria-labelledby="t-app">
+  <h2 id="t-app" class="sin-margen">{{ app.nombre }}</h2>
+  <dl class="acerca">
+    <dt>Versión</dt><dd>{{ app.version }} ({{ app.fecha }})</dd>
+    <dt>Cliente</dt><dd>Aceros AZA — línea de laminación y trefilado</dd>
+    <dt>Propósito</dt><dd>Mostrar al operador el ángulo de salida de la cabeza del alambrón de cada batch, evaluarlo contra la receta
+      en producción y dejar trazabilidad de cada decisión (adelantar, retrasar o mantener la velocidad).</dd>
+    <dt>Elaborado por</dt><dd><ul class="lista-limpia">{% for p in app.equipo %}<li>{{ p }}</li>{% endfor %}</ul></dd>
+    <dt>Institución</dt><dd>{{ app.institucion }}</dd>
+    <dt>Tecnología</dt><dd>Django · PostgreSQL · django-axes · despliegue en Render</dd>
+  </dl>
+</section>
+{% endblock %}

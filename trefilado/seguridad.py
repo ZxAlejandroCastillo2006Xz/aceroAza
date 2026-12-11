@@ -120,16 +120,23 @@ def tiempo_bloqueo(request=None):
 
 
 def notificar_bloqueo_a_administradores(usuario, ip):
-    """Crea la notificación interna y envía correo a los administradores (grupo Administrador y superusuarios)."""
+    """Crea la notificación interna y envía correo a Supervisores, Administradores y superusuarios.
+    El Supervisor de turno es quien puede desbloquear al operador sin detener la producción."""
     from django.contrib.auth import get_user_model
     from django.core.mail import send_mail
     from django.db.models import Q
     from .models import NotificacionBloqueo
     try:
-        n = NotificacionBloqueo.objects.create(usuario=str(usuario or "")[:150], ip=ip or None)
+        usuario = str(usuario or "")[:150]
+        # Un solo aviso (y un solo correo) por bloqueo: los intentos que siguen llegando mientras la cuenta
+        # está bloqueada no generan avisos nuevos, así un ataque de fuerza bruta no inunda al Supervisor.
+        if NotificacionBloqueo.objects.filter(usuario=usuario, leida=False).exists():
+            registrar_evento("BLOQUEO_REPETIDO", usuario, ip, "Intento sobre una cuenta ya bloqueada (sin aviso nuevo)")
+            return
+        n = NotificacionBloqueo.objects.create(usuario=usuario, ip=ip or None)
         mensaje = n.mensaje
         correos = set(get_user_model().objects.filter(is_active=True).exclude(email="").filter(
-            Q(groups__name="Administrador") | Q(is_superuser=True)).values_list("email", flat=True))
+            Q(groups__name__in=["Supervisor", "Administrador"]) | Q(is_superuser=True)).values_list("email", flat=True))
         correos.update(settings.ALERT_EMAILS)
         if correos:
             send_mail("[AZA] Bloqueo de usuario", mensaje, None, sorted(correos), fail_silently=True)

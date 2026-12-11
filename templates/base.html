@@ -70,18 +70,23 @@ label{display:block;color:var(--sec);font-size:.88rem;margin-bottom:.2rem}
 .login-card input{width:100%}.login-card button{width:100%;padding:.65rem}
 .lista-limpia{list-style:none;padding:0;margin:0}.ancho-total{width:100%}.error{color:#ff9b9b}
 main>p.card[role=status]{border-left:4px solid var(--acc)}
+footer.pie{max-width:1180px;margin:0 auto;padding:1rem clamp(1rem,3vw,2rem) 2rem;border-top:1px solid var(--borde);color:var(--sec);font-size:.84rem;display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;justify-content:space-between}
+.codigo{font-family:var(--mono);letter-spacing:.04em}.captura-detalle{margin:.8rem 0}.captura-detalle img{max-width:100%;height:auto;border-radius:8px;border:1px solid var(--borde);background:#0b0d10}
+.logo-aza{height:34px;width:auto;display:block}.campo-form{margin-bottom:.9rem}.campo-form .ayuda{display:block;margin-top:.2rem;font-size:.82rem}
+.acerca{display:grid;grid-template-columns:max-content 1fr;gap:.5rem 1.4rem}.acerca dt{color:var(--sec)}.acerca dd{margin:0}
 
 @media (max-width:720px){
   header{gap:.3rem 1rem}.usuario .visita{display:none}
   th,td{padding:.5rem .6rem}
 }
 </style>
+<link rel="stylesheet" href="{% static 'trefilado/marca.css' %}">
 {% block extra_css %}{% endblock %}
 </head>
 <body>
 <header>
   <a class="marca" href="/" aria-label="Aceros AZA, inicio">
-    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="none" stroke="#f2a33a" stroke-width="3"/><circle cx="17" cy="17" r="9" fill="none" stroke="#a2adbb" stroke-width="2.5"/><circle cx="17" cy="17" r="3.5" fill="#f2a33a"/></svg>
+    {% if app.logo %}<img class="logo-aza" src="{% static app.logo %}" alt="" height="34">{% else %}<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="none" stroke="#f2a33a" stroke-width="3"/><circle cx="17" cy="17" r="9" fill="none" stroke="#a2adbb" stroke-width="2.5"/><circle cx="17" cy="17" r="3.5" fill="#f2a33a"/></svg>{% endif %}
     <span>Aceros AZA<small>Monitoreo de trefilado</small></span>
   </a>
   {% if user.is_authenticated %}
@@ -90,7 +95,7 @@ main>p.card[role=status]{border-left:4px solid var(--acc)}
     {% if perms.trefilado.view_inspeccion %}<a href="{% url 'dashboard' %}"{% if u == 'dashboard' %} aria-current="page"{% endif %}>Dashboard</a>{% endif %}
     {% if perms.trefilado.view_turno %}<a href="{% url 'turno' %}"{% if u == 'turno' %} aria-current="page"{% endif %}>Turno</a>{% endif %}
     {% if perms.trefilado.view_solicitudmantenimiento %}<a href="{% url 'mantenimiento' %}"{% if u == 'mantenimiento' %} aria-current="page"{% endif %}>Mantenimiento</a>{% endif %}
-    {% if perms.trefilado.ver_historico_completo %}<a href="{% url 'historico' %}"{% if u == 'historico' or u == 'inspeccion_detalle' %} aria-current="page"{% endif %}>Histórico</a><a href="{% url 'informe' %}"{% if u == 'informe' %} aria-current="page"{% endif %}>Informe de gestión</a>{% endif %}
+    {% if perms.trefilado.ver_historico_completo %}<a href="{% url 'historico' %}"{% if u == 'historico' or u == 'inspeccion_detalle' %} aria-current="page"{% endif %}>Histórico</a><a href="{% url 'informe' %}"{% if u == 'informe' %} aria-current="page"{% endif %}>Informe de gestión</a><a href="{% url 'comparar' %}"{% if u == 'comparar' %} aria-current="page"{% endif %}>Comparar trabajadores</a>{% endif %}
     {% if perms.trefilado.view_receta %}<a href="{% url 'receta_list' %}"{% if 'receta' in u %} aria-current="page"{% endif %}>Recetas</a>{% endif %}
     {% if user.is_staff %}<a href="/admin/">Administración</a>{% endif %}
   </nav>
@@ -103,5 +108,9 @@ main>p.card[role=status]{border-left:4px solid var(--acc)}
   {% endif %}
 </header>
 <main>{% if messages %}{% for m in messages %}<p class="card" role="status">{{ m }}</p>{% endfor %}{% endif %}{% block contenido %}{% endblock %}</main>
+<footer class="pie">
+  <span>{{ app.nombre }} · <b>v{{ app.version }}</b></span>
+  <span>Elaborado por {{ app.equipo_txt }} · <a href="{% url 'acerca' %}">Acerca de</a></span>
+</footer>
 </body>
 </html>

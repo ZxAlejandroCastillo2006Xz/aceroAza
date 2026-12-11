@@ -1,0 +1,14 @@
+/* ================================================================
+   IDENTIDAD CORPORATIVA DE ACEROS AZA — único lugar para ajustar la marca
+   1. Logo oficial: guárdalo como  static/trefilado/logo-aza.png
+      (o .svg) y la cabecera lo usa solo. Origen: sitio oficial www.aza.cl.
+   2. Colores: reemplaza estos valores por los del manual de marca de AZA.
+      --acc       color de acento (botones, enlaces, menú activo)
+      --acc-txt   texto sobre el acento (debe tener contraste 4.5:1)
+   Los colores de estado (verde/rojo/ámbar) NO se tocan: son de seguridad.
+   ================================================================ */
+:root{
+  --acc:#f2a33a;
+  --acc-txt:#1b1304;
+  --acc-suave:rgba(242,163,58,.14);
+}

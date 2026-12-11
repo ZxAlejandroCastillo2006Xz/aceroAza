@@ -1,8 +1,8 @@
 from django.conf import settings
+import math
 import re
 
 from django.core.exceptions import ValidationError
-from django.db.models import Q
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import F, Q
@@ -22,25 +22,53 @@ def nombre_visible(usuario):
     return usuario.get_full_name().strip() or usuario.get_username()
 
 
-# Batch = lote + código extra de 2 caracteres ("XX"), p. ej. L-2026-001-07.
-# Es legible para el operador y apto para un código de barras (solo letras ASCII, dígitos y guiones).
-SUFIJO_BATCH = re.compile(r"^[0-9]{2}$")
+# "Códigos que hablan" (apto para código de barras: solo letras ASCII, dígitos y guiones)
+#   Lote : AAAAMMDD-<código receta>-NN       p. ej. 20261211-R55S08-01  -> fecha de inicio, receta, correlativo del día
+#   Batch: <lote>-B<XX>-<HHMM>               p. ej. 20261211-R55S08-01-B07-1432 -> lote, número de batch y hora del disparo
+# La cámara solo envía el número XX; el servidor arma el resto, así el código no depende del dispositivo.
+SUFIJO_BATCH = re.compile(r"^B?([0-9]{2})$")
+CODIGO_RECETA = re.compile(r"^[A-Z0-9]{2,10}$")
+PALANQUILLA_LARGO_M = 12.0          # palanquilla estándar de AZA: 12 m de largo
+PALANQUILLA_LADO_MM = 130.0         # sección 130 x 130 mm
 
 
-def componer_codigo_batch(id_lote, valor):
+def componer_codigo_batch(id_lote, valor, momento=None):
     """Devuelve el código completo del batch o None si `valor` no es válido.
-    Acepta el sufijo solo ("07") o el código completo ("L-2026-001-07") del mismo lote."""
+    Acepta el número solo ("07" o "B07") o con el lote adelante ("<lote>-07"); la hora sale de `momento`."""
     valor = (valor or "").strip()
     if valor.startswith(id_lote + "-"):
         valor = valor[len(id_lote) + 1:]
-    return f"{id_lote}-{valor}" if SUFIJO_BATCH.match(valor) else None
+    m = SUFIJO_BATCH.match(valor)
+    if not m:
+        return None
+    momento = timezone.localtime(momento or timezone.now())
+    return f"{id_lote}-B{m.group(1)}-{momento:%H%M}"
+
+
+def rendimiento_teorico_m(espesor_mm):
+    """Metros de alambrón por palanquilla (conservación del volumen, sin pérdidas):
+    largo · lado² / (π · (d/2)²). Para 5,5 mm da ≈ 8.500 m, coherente con los ~8 km por batch del caso."""
+    d = float(espesor_mm or 0)
+    if d <= 0:
+        return None
+    return round(PALANQUILLA_LARGO_M * (PALANQUILLA_LADO_MM / 1000) ** 2 / (math.pi * (d / 2000) ** 2))
 
 
 class Receta(models.Model):
-    """Límites aceptables de ángulo (inclusivos) y características del alambrón."""
+    """Receta de producción (la administra solo el Administrador): características del alambrón, rendimiento de la
+    palanquilla y ángulo de salida ideal con sus límites aceptables (inclusivos)."""
+    codigo = models.CharField("código", max_length=10, unique=True, blank=True,
+                              help_text="Código corto que aparece en el código del lote (2 a 10 letras mayúsculas o dígitos). "
+                                        "Vacío = se genera con el espesor y el acero, p. ej. 5,5 mm SAE 1008 -> R55S1008.")
     nombre = models.CharField(max_length=100, unique=True)
-    espesor_mm = models.DecimalField("espesor (mm)", max_digits=5, decimal_places=2)
-    materialidad = models.CharField(max_length=100)
+    espesor_mm = models.DecimalField("espesor del alambrón (mm)", max_digits=5, decimal_places=2,
+                                     validators=[MinValueValidator(0.5)])
+    materialidad = models.CharField("tipo de acero", max_length=100, help_text="Calidad del acero, p. ej. SAE 1008.")
+    rendimiento_palanquilla_m = models.PositiveIntegerField(
+        "rendimiento de la palanquilla (m de alambrón)", null=True, blank=True,
+        help_text="Metros de alambrón por palanquilla de 12 m y 130×130 mm. Si se deja vacío se calcula el valor teórico.")
+    angulo_ideal = models.FloatField("ángulo ideal de salida (°)", null=True, blank=True,
+                                     help_text="Debe estar entre los límites. Si se deja vacío se usa el punto medio.")
     limite_min = models.FloatField("límite mínimo (°)")
     limite_max = models.FloatField("límite máximo (°)")
 
@@ -50,21 +78,66 @@ class Receta(models.Model):
             condition=Q(limite_min__lt=F("limite_max")), name="receta_limite_min_menor_que_max")]
 
     def clean(self):
+        errores = {}
+        self.codigo = (self.codigo or "").strip().upper()
+        if self.codigo and not CODIGO_RECETA.match(self.codigo):
+            errores["codigo"] = "Usa de 2 a 10 letras mayúsculas o dígitos, sin espacios ni guiones."
         if self.limite_min is not None and self.limite_max is not None and self.limite_min >= self.limite_max:
-            raise ValidationError("El límite mínimo debe ser menor que el máximo.")
+            errores["limite_max"] = "El límite mínimo debe ser menor que el máximo."
+        elif (self.angulo_ideal is not None and self.limite_min is not None and self.limite_max is not None
+              and not (self.limite_min <= self.angulo_ideal <= self.limite_max)):
+            errores["angulo_ideal"] = "El ángulo ideal debe estar entre el límite mínimo y el máximo."
+        if errores:
+            raise ValidationError(errores)
+
+    def save(self, *args, **kwargs):
+        self.codigo = (self.codigo or "").strip().upper() or self._codigo_automatico()
+        if self.angulo_ideal is None and self.limite_min is not None and self.limite_max is not None:
+            self.angulo_ideal = round((self.limite_min + self.limite_max) / 2, 2)
+        if self.rendimiento_palanquilla_m is None:
+            self.rendimiento_palanquilla_m = rendimiento_teorico_m(self.espesor_mm)
+        super().save(*args, **kwargs)
+
+    def _codigo_automatico(self):
+        espesor = re.sub(r"[^0-9]", "", f"{float(self.espesor_mm or 0):g}")[:3]
+        acero = re.sub(r"[^A-Z0-9]", "", (self.materialidad or "").upper())
+        base = (f"R{espesor}" + (acero[0] + re.sub(r"[^0-9]", "", acero)[-4:] if acero else ""))[:8]
+        codigo, n = base, 2
+        while Receta.objects.filter(codigo=codigo).exclude(pk=self.pk).exists():
+            codigo, n = f"{base[:8]}{n}", n + 1
+        return codigo
+
+    @property
+    def rendimiento_teorico_m(self):
+        return rendimiento_teorico_m(self.espesor_mm)
 
     def __str__(self):
         return self.nombre
 
 
 class Lote(models.Model):
-    """Producción de un batch bajo una receta. La receta puede faltar (estado SIN_RECETA)."""
-    id_lote = models.CharField(max_length=50, unique=True)
+    """Producción bajo una receta (puede durar horas o días). La receta puede faltar (estado SIN_RECETA)."""
+    id_lote = models.CharField("código de lote", max_length=50, unique=True, blank=True,
+                               help_text="Déjalo vacío para generarlo: AAAAMMDD-<código receta>-NN.")
     receta = models.ForeignKey(Receta, null=True, blank=True, on_delete=models.PROTECT, related_name="lotes")
     creado_en = models.DateTimeField(default=timezone.now)
 
     class Meta:
         ordering = ["-creado_en"]
+
+    def save(self, *args, **kwargs):
+        if not (self.id_lote or "").strip():
+            self.id_lote = self.generar_codigo()
+        super().save(*args, **kwargs)
+
+    def generar_codigo(self):
+        """AAAAMMDD-<receta>-NN: fecha de inicio, receta y correlativo del día para esa receta."""
+        base = f"{timezone.localtime(self.creado_en):%Y%m%d}-{self.receta.codigo if self.receta else 'SR'}-"
+        usados = set(Lote.objects.filter(id_lote__startswith=base).values_list("id_lote", flat=True))
+        n = 1
+        while f"{base}{n:02d}" in usados:
+            n += 1
+        return f"{base}{n:02d}"
 
     def __str__(self):
         return self.id_lote
@@ -89,7 +162,7 @@ class DispositivoToken(models.Model):
 
 class Inspeccion(models.Model):
     lote = models.ForeignKey(Lote, on_delete=models.PROTECT, related_name="inspecciones")
-    # Código completo del batch: "<id_lote>-XX" (ver componer_codigo_batch). Los históricos anteriores
+    # Código completo del batch: "<id_lote>-BXX-HHMM" (ver componer_codigo_batch). Los históricos anteriores
     # pueden tener el formato antiguo.
     id_batch = models.CharField("código de batch", max_length=60)
     angulo_medido = models.FloatField("ángulo medido (°)")
@@ -174,6 +247,10 @@ class ConfiguracionSeguridad(models.Model):
     minutos_bloqueo = models.PositiveSmallIntegerField(
         "minutos de bloqueo", default=15, validators=[MinValueValidator(1), MaxValueValidator(1440)],
         help_text="Tiempo que dura el bloqueo (1 a 1440 minutos).")
+    captcha_tras_fallos = models.PositiveSmallIntegerField(
+        "CAPTCHA tras intentos fallidos", default=2, validators=[MaxValueValidator(20)],
+        help_text="Desde cuántos intentos fallidos (misma IP) se pide resolver un CAPTCHA. 0 = desactivado. "
+                  "Debe ser menor que los intentos permitidos para que actúe antes del bloqueo.")
     rechazos_seguidos_alerta = models.PositiveSmallIntegerField(
         "rechazos seguidos para alerta crítica", default=3, validators=[MinValueValidator(2), MaxValueValidator(10)],
         help_text="Con esta cantidad de rechazos consecutivos el operador debe acusar recibo y indicar el motivo (2 a 10).")
@@ -182,6 +259,10 @@ class ConfiguracionSeguridad(models.Model):
     class Meta:
         verbose_name = "configuración de seguridad"
         verbose_name_plural = "configuración de seguridad"
+
+    def clean(self):
+        if self.captcha_tras_fallos and self.max_intentos_login and self.captcha_tras_fallos >= self.max_intentos_login:
+            raise ValidationError({"captcha_tras_fallos": "Debe ser menor que los intentos permitidos (o 0 para desactivarlo)."})
 
     def save(self, *args, **kwargs):
         self.pk = 1                                  # tabla de una sola fila
@@ -229,11 +310,15 @@ class NotificacionBloqueo(models.Model):
     leida_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
                                   on_delete=models.SET_NULL, related_name="+")
     leida_en = models.DateTimeField(null=True, blank=True)
+    desbloqueado_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                         on_delete=models.SET_NULL, related_name="+")
+    desbloqueado_en = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-fecha"]
         verbose_name = "notificación de bloqueo"
         verbose_name_plural = "notificaciones de bloqueo"
+        permissions = [("desbloquear_usuario", "Puede desbloquear a un usuario bloqueado por intentos fallidos")]
 
     @property
     def mensaje(self):
@@ -325,3 +410,23 @@ class SolicitudMantenimiento(models.Model):
 
     def __str__(self):
         return f"{self.get_tipo_display()} ({self.get_estado_display()})"
+
+
+class CapturaInspeccion(models.Model):
+    """Foto del alambrón elegida por el dispositivo (Jetson) de la ráfaga del batch. Va en una tabla aparte para que las
+    consultas de inspecciones no carguen la imagen. El servidor la recodifica a JPEG (quita metadatos y cualquier contenido
+    que no sea imagen) y guarda su huella SHA-256 para verificar que no se alteró."""
+    inspeccion = models.OneToOneField(Inspeccion, on_delete=models.CASCADE, related_name="captura")
+    imagen = models.BinaryField()
+    ancho = models.PositiveIntegerField()
+    alto = models.PositiveIntegerField()
+    bytes = models.PositiveIntegerField()
+    sha256 = models.CharField(max_length=64)
+    creada_en = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        verbose_name = "captura de inspección"
+        verbose_name_plural = "capturas de inspección"
+
+    def __str__(self):
+        return f"Captura de {self.inspeccion.id_batch} ({self.ancho}x{self.alto}, {self.bytes // 1024} KB)"

@@ -17,7 +17,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--url", default="http://127.0.0.1:8000")
     p.add_argument("--n", type=int, default=30)
-    p.add_argument("--lote", default="L-2026-001")
+    p.add_argument("--lote", default=(os.environ.get("AZA_LOTES", "").split(",") or [""])[0])
     p.add_argument("--usuario", default=os.environ.get("AZA_USUARIO", "operador1"))
     p.add_argument("--clave", default=os.environ.get("AZA_CLAVE", "Demo-AZA-2026!"))
     p.add_argument("--salida", default="evidencias/PR-06_latencia.csv")

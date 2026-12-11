@@ -11,7 +11,7 @@ Definiciones (se muestran también en el informe):
 import math
 from datetime import date, datetime, time, timedelta
 
-from django.db.models import Avg, Count, Max, Min, Q
+from django.db.models import Avg, Count, Max, Min, Q, StdDev
 from django.db.models.functions import ExtractHour, TruncDate
 from django.utils import timezone
 
@@ -77,6 +77,15 @@ def _regresion(puntos):
     sst = sum((y - my) ** 2 for _, y in puntos)
     r2 = 1 - sum((y - (a + b * x)) ** 2 for x, y in puntos) / sst if sst else 0.0
     return a, b, r2
+
+
+# ------------------------------------------------------------------ trabajadores
+def trabajadores():
+    """Usuarios que pueden aparecer como operador de un batch: los del grupo Operador y cualquiera que
+    ya tenga inspecciones (incluye extrabajadores desactivados, para poder comparar períodos antiguos)."""
+    from django.contrib.auth import get_user_model
+    return (get_user_model().objects.filter(Q(groups__name="Operador") | Q(inspecciones__isnull=False))
+            .distinct().order_by("first_name", "last_name", "username"))
 
 
 # ------------------------------------------------------------------ periodo
@@ -401,3 +410,84 @@ def _recomendaciones(inf):
         add("info", "Sin alertas", "Los indicadores del período están dentro de los umbrales definidos.")
     orden = {"alta": 0, "media": 1, "info": 2}
     return sorted(rec, key=lambda r: orden[r["nivel"]])
+
+
+# ------------------------------------------------------------------ comparación entre trabajadores
+def resumen_trabajador(operador, desde, hasta, receta=None):
+    """Indicadores de un trabajador en SU período (cada lado de la comparación tiene fechas propias)."""
+    ini, _ = _limites_dia(desde)
+    _, fin = _limites_dia(hasta)
+    qs = Inspeccion.objects.filter(operador=operador, fecha_hora__gte=ini, fecha_hora__lt=fin)
+    if receta is not None:
+        qs = qs.filter(lote__receta=receta)
+    r = _completar(qs.aggregate(**_agregados(), angulo_prom=Avg("angulo_medido"), angulo_de=StdDev("angulo_medido")))
+    r["barra_exito"] = int(round((r["tasa_exito"] or 0) * 2.4))       # barras de 240 px en la comparación
+    r["barra_error"] = int(round((r["tasa_error"] or 0) * 2.4))
+    for k in ("angulo_prom", "angulo_de"):
+        r[k] = round(r[k], 2) if r[k] is not None else None
+    dias_con_datos = qs.annotate(dia=TruncDate("fecha_hora")).values("dia").distinct().count()
+    r["dias_con_datos"] = dias_con_datos
+    r["por_dia"] = round(r["total"] / dias_con_datos, 1) if dias_con_datos else None
+    alarmas = Alarma.objects.filter(inspeccion__in=qs)
+    r["alarmas"] = alarmas.count()
+    r["acusadas"] = alarmas.filter(acuse__isnull=False).count()
+    r["pct_acusadas"] = _pct(r["acusadas"], r["alarmas"])
+    acc = dict(AccionOperador.objects.filter(operador=operador, inspeccion__in=qs)
+               .values_list("accion").annotate(n=Count("id")))
+    r["acciones"] = [(t, acc.get(v, 0)) for v, t in AccionOperador.Accion.choices]
+    r["turnos"] = Turno.objects.filter(operador=operador, inicio__gte=ini, inicio__lt=fin).count()
+    r["recetas"] = [_completar(x) for x in qs.values("lote__receta__nombre").annotate(**_agregados()).order_by("-total")]
+    for x in r["recetas"]:
+        x["nombre"] = x.pop("lote__receta__nombre") or SIN_RECETA
+    r.update(nombre=operador.get_full_name() or operador.username, desde=desde, hasta=hasta,
+             suficiente=r["evaluados"] >= MIN_BATCHES)
+    return r
+
+
+def _coma(n):
+    """Número con coma decimal (formato chileno) para los textos de conclusión."""
+    return f"{n:g}".replace(".", ",")
+
+
+def comparar_trabajadores(a, b):
+    """Diferencias B − A y una conclusión prudente (solo si ambos lados tienen datos suficientes)."""
+    def dif(campo, menor_es_mejor):
+        va, vb = a[campo], b[campo]
+        if va is None or vb is None:
+            return None
+        d = round(vb - va, 2)
+        mejor = None if d == 0 else ("B" if (d < 0) == menor_es_mejor else "A")
+        return {"valor": d, "mejor": mejor}
+    filas = [
+        ("Batches del operador", "total", None, ""),
+        ("Batches evaluados (con receta)", "evaluados", None, ""),
+        ("Batches por día trabajado", "por_dia", None, ""),
+        ("Tasa de éxito", "tasa_exito", False, "%"),
+        ("Tasa de error (rechazo)", "tasa_error", True, "%"),
+        ("Ángulo promedio", "angulo_prom", None, "°"),
+        ("Desviación estándar del ángulo (menor = más constante)", "angulo_de", True, "°"),
+        ("Alarmas acusadas", "pct_acusadas", False, "%"),
+    ]
+    tabla = []
+    for titulo, campo, menor, unidad in filas:
+        d = dif(campo, menor) if menor is not None else (
+            {"valor": round(b[campo] - a[campo], 2), "mejor": None} if a[campo] is not None and b[campo] is not None else None)
+        tabla.append({"titulo": titulo, "a": a[campo], "b": b[campo], "dif": d, "unidad": unidad})
+
+    avisos = []
+    if not (a["suficiente"] and b["suficiente"]):
+        avisos.append(f"Con menos de {MIN_BATCHES} batches evaluados en algún lado no se sacan conclusiones.")
+    recetas_a, recetas_b = {x["nombre"] for x in a["recetas"]}, {x["nombre"] for x in b["recetas"]}
+    if recetas_a and recetas_b and recetas_a != recetas_b:
+        avisos.append("Trabajaron con recetas distintas: filtra por una receta para que la comparación sea justa.")
+
+    conclusion = None
+    if a["suficiente"] and b["suficiente"] and a["tasa_error"] is not None and b["tasa_error"] is not None:
+        d = round(b["tasa_error"] - a["tasa_error"], 1)
+        if abs(d) < UMBRAL_DIF_PP:
+            conclusion = f"Sin diferencia relevante en el rechazo ({_coma(abs(d))} pp, umbral {_coma(UMBRAL_DIF_PP)} pp)."
+        else:
+            mejor, peor = (b, a) if d < 0 else (a, b)
+            conclusion = (f"{mejor['nombre']} ({mejor['desde']:%d/%m/%Y}–{mejor['hasta']:%d/%m/%Y}) tuvo {_coma(abs(d))} pp menos "
+                          f"de rechazo que {peor['nombre']} ({peor['desde']:%d/%m/%Y}–{peor['hasta']:%d/%m/%Y}).")
+    return {"tabla": tabla, "avisos": avisos, "conclusion": conclusion}

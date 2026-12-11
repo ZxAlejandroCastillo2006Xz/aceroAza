@@ -12,6 +12,8 @@ def _ip(request):
 @receiver(user_logged_in)
 def _login(sender, request, user, **kw):
     registrar_evento("LOGIN", user.get_username(), _ip(request))
+    from .captcha import limpiar
+    limpiar(request)
 
 
 @receiver(user_logged_out)
@@ -23,6 +25,8 @@ def _logout(sender, request, user, **kw):
 @receiver(user_login_failed)
 def _fallo(sender, credentials, request=None, **kw):
     registrar_evento("LOGIN_FALLIDO", (credentials or {}).get("username", ""), _ip(request))
+    from .captcha import registrar_fallo
+    registrar_fallo(request)
 
 
 @receiver(user_locked_out)

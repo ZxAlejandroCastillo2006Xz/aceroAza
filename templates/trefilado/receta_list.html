@@ -2,17 +2,17 @@
 {% block titulo %}Recetas{% endblock %}
 {% block contenido %}
 <h1 class="sin-margen">Recetas de trefilado</h1>
-<p class="muted">Límites aceptables del ángulo para cada tipo de alambrón. Cada inspección se evalúa contra la receta de su lote.</p>
+<p class="muted">Cada receta define el espesor y el tipo de acero del alambrón, el rendimiento de la palanquilla y el ángulo de salida ideal con sus límites. Solo el Administrador las crea o modifica; cada inspección se evalúa contra la receta de su lote y guarda una copia de los valores usados.</p>
 {% if puede_crear %}<p><a class="btn" href="{% url 'receta_create' %}">Nueva receta</a></p>{% endif %}
 <section class="card" aria-labelledby="t-rec">
   <h2 id="t-rec" class="sin-margen">Recetas registradas ({{ object_list|length }})</h2>
   <div class="tabla-wrap"><table>
-    <thead><tr><th>Nombre</th><th>Espesor (mm)</th><th>Materialidad</th><th>Mín (°)</th><th>Máx (°)</th><th>Lotes</th>{% if puede_editar or puede_borrar %}<th>Acciones</th>{% endif %}</tr></thead>
+    <thead><tr><th>Código</th><th>Nombre</th><th>Espesor (mm)</th><th>Tipo de acero</th><th>Rendimiento palanquilla</th><th>Mín (°)</th><th>Ideal (°)</th><th>Máx (°)</th><th>Lotes</th>{% if puede_editar or puede_borrar %}<th>Acciones</th>{% endif %}</tr></thead>
     <tbody>{% for r in object_list %}
-      <tr><td>{{ r.nombre }}</td><td>{{ r.espesor_mm }}</td><td>{{ r.materialidad }}</td><td>{{ r.limite_min }}</td><td>{{ r.limite_max }}</td><td>{{ r.n_lotes }}</td>
+      <tr><td class="codigo">{{ r.codigo }}</td><td>{{ r.nombre }}</td><td>{{ r.espesor_mm }}</td><td>{{ r.materialidad }}</td><td>{% if r.rendimiento_palanquilla_m %}{{ r.rendimiento_palanquilla_m }} m{% else %}—{% endif %}</td><td>{{ r.limite_min }}</td><td>{{ r.angulo_ideal|default_if_none:"—" }}</td><td>{{ r.limite_max }}</td><td>{{ r.n_lotes }}</td>
         {% if puede_editar or puede_borrar %}<td>
           {% if puede_editar %}<a href="{% url 'receta_update' r.pk %}">Editar</a>{% endif %}
           {% if puede_borrar %} · <a href="{% url 'receta_delete' r.pk %}">Borrar</a>{% endif %}</td>{% endif %}</tr>
-    {% empty %}<tr><td colspan="7" class="muted">No hay recetas.</td></tr>{% endfor %}</tbody></table></div>
+    {% empty %}<tr><td colspan="10" class="muted">No hay recetas.</td></tr>{% endfor %}</tbody></table></div>
 </section>
 {% endblock %}

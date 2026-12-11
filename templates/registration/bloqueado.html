@@ -1,8 +1,12 @@
 {% extends "base.html" %}
+{% load aza %}
 {% block titulo %}Acceso bloqueado{% endblock %}
 {% block contenido %}
 <div class="card login-card" role="alert">
   <h1 class="sin-margen">✖ Acceso bloqueado temporalmente</h1>
-  <p>Hubo demasiados intentos fallidos. Espera 15 minutos antes de volver a intentar o contacta al administrador.</p>
+  <p>Hubo demasiados intentos fallidos{% if failure_limit %} ({{ failure_limit }} permitidos){% endif %}.
+    {% if cooloff_timedelta %}Espera {{ cooloff_timedelta|minutos }} minuto{{ cooloff_timedelta|minutos|pluralize }} antes de volver a intentar{% else %}Vuelve a intentar más tarde{% endif %}
+    o pide al <b>Supervisor de turno</b> que te desbloquee para no detener la producción.</p>
+  <p class="muted">El tiempo de bloqueo y la cantidad de intentos los define el Administrador en la configuración de seguridad.</p>
 </div>
 {% endblock %}

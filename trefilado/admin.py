@@ -1,13 +1,14 @@
 from django.contrib import admin
 
 from .models import (AccionOperador, AcuseAlarma, Alarma, ConfiguracionSeguridad, DispositivoToken, EventoAuditoria, Inspeccion, Lote,
-                     MotivoFalla, NotificacionBloqueo, Receta, SolicitudMantenimiento, Turno)
+                     MotivoFalla, NotificacionBloqueo, Receta, SolicitudMantenimiento, Turno, CapturaInspeccion)
 
 
 @admin.register(Receta)
 class RecetaAdmin(admin.ModelAdmin):
-    list_display = ("nombre", "espesor_mm", "materialidad", "limite_min", "limite_max")
-    search_fields = ("nombre", "materialidad")
+    list_display = ("codigo", "nombre", "espesor_mm", "materialidad", "rendimiento_palanquilla_m",
+                    "limite_min", "angulo_ideal", "limite_max")
+    search_fields = ("codigo", "nombre", "materialidad")
 
 
 @admin.register(Lote)
@@ -80,7 +81,7 @@ class EventoAuditoriaAdmin(admin.ModelAdmin):
 @admin.register(ConfiguracionSeguridad)
 class ConfiguracionSeguridadAdmin(admin.ModelAdmin):
     """Tabla de una sola fila: el Administrador cambia aquí los intentos de login y el tiempo de bloqueo."""
-    list_display = ("max_intentos_login", "minutos_bloqueo", "rechazos_seguidos_alerta", "actualizado_en")
+    list_display = ("max_intentos_login", "minutos_bloqueo", "captcha_tras_fallos", "rechazos_seguidos_alerta", "actualizado_en")
     list_display_links = ("max_intentos_login",)
 
     def has_add_permission(self, request):
@@ -162,3 +163,17 @@ class AcuseAlarmaAdmin(_SoloLectura):
 class SolicitudMantenimientoAdmin(_SoloLectura):
     list_display = ("creada_en", "tipo", "estado", "creada_por", "resuelta_en")
     list_filter = ("tipo", "estado")
+
+
+@admin.register(CapturaInspeccion)
+class CapturaInspeccionAdmin(admin.ModelAdmin):
+    """Solo lectura: la captura es evidencia del batch y no se edita."""
+    list_display = ("inspeccion", "ancho", "alto", "bytes", "creada_en")
+    exclude = ("imagen",)
+    readonly_fields = ("inspeccion", "ancho", "alto", "bytes", "sha256", "creada_en")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

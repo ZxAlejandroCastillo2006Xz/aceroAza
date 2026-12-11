@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block titulo %}Comparar trabajadores{% endblock %}
+{% block extra_css %}
+<style nonce="{{ csp_nonce }}">
+.lados{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem}
+.lados fieldset{border:1px solid var(--borde);border-radius:10px;padding:.8rem 1rem;margin:0;display:flex;flex-wrap:wrap;gap:.8rem;align-items:flex-end}
+.lados legend{font-weight:700;padding:0 .4rem}
+.lado-a{border-left:6px solid #60a5fa!important}.lado-b{border-left:6px solid #fbbf24!important}
+.pie-form{display:flex;flex-wrap:wrap;gap:.9rem;align-items:flex-end;margin-top:1rem}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.mejor{color:#6ee7a0;font-weight:700}.peor{color:#ff9b9b}
+.conclusion{font-size:1.15rem;font-weight:650}
+.barra{vertical-align:middle}.fondo{fill:#2c3846}.r-a{fill:#60a5fa}.r-b{fill:#fbbf24}
+.aviso{background:#4a3800;border:1px solid #b88600;padding:.5rem .9rem;border-radius:8px;margin:.4rem 0}
+.etq-a{color:#93c5fd;font-weight:700}.etq-b{color:#fcd34d;font-weight:700}
+.acciones-export{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.6rem}.solo-impresion{display:none}
+@media print{
+  :root{--bg:#fff;--panel:#fff;--panel2:#fff;--borde:#999;--txt:#000;--sec:#333}
+  header,.no-print{display:none!important}body{font-size:12px}main{max-width:none;padding:0}
+  .solo-impresion{display:block}.card{break-inside:avoid;border-color:#999}
+  .mejor{color:#0a6b2d}.peor{color:#a61b1b}.etq-a{color:#1d4ed8}.etq-b{color:#a16207}.fondo{fill:#ddd}
+  a{color:#000;text-decoration:none}
+}
+</style>
+{% endblock %}
+{% block contenido %}
+<h1 class="sin-margen">Comparar trabajadores</h1>
+{% if comp %}<p class="solo-impresion">Generado el {{ generado|date:"d/m/Y H:i" }} por {{ user.get_full_name|default:user.get_username }}{% if receta_sel %} · receta {{ receta_sel.nombre }}{% else %} · todas las recetas{% endif %}</p>{% endif %}
+<p class="muted">Cada trabajador se evalúa en <b>su propio período</b>: por ejemplo, un operador en octubre de 2019 frente a otro en junio de 2026, o el mismo operador en dos épocas.</p>
+
+<form method="get" class="card no-print" aria-label="Filtro de comparación">
+  <div class="lados">
+    <fieldset class="lado-a">
+      <legend>Trabajador A</legend>
+      <div><label for="a_op">Operador</label>
+        <select id="a_op" name="a_op" required><option value="">Elegir…</option>
+          {% for o in operadores %}<option value="{{ o.pk }}" {% if f.a_op == o.pk|stringformat:"d" %}selected{% endif %}>{{ o.get_full_name|default:o.username }}{% if not o.is_active %} (inactivo){% endif %}</option>{% endfor %}
+        </select></div>
+      <div><label for="a_desde">Desde</label><input id="a_desde" type="date" name="a_desde" value="{{ f.a_desde }}"></div>
+      <div><label for="a_hasta">Hasta</label><input id="a_hasta" type="date" name="a_hasta" value="{{ f.a_hasta }}"></div>
+    </fieldset>
+    <fieldset class="lado-b">
+      <legend>Trabajador B</legend>
+      <div><label for="b_op">Operador</label>
+        <select id="b_op" name="b_op" required><option value="">Elegir…</option>
+          {% for o in operadores %}<option value="{{ o.pk }}" {% if f.b_op == o.pk|stringformat:"d" %}selected{% endif %}>{{ o.get_full_name|default:o.username }}{% if not o.is_active %} (inactivo){% endif %}</option>{% endfor %}
+        </select></div>
+      <div><label for="b_desde">Desde</label><input id="b_desde" type="date" name="b_desde" value="{{ f.b_desde }}"></div>
+      <div><label for="b_hasta">Hasta</label><input id="b_hasta" type="date" name="b_hasta" value="{{ f.b_hasta }}"></div>
+    </fieldset>
+  </div>
+  <div class="pie-form">
+    <div><label for="receta">Receta (para comparar en igualdad de condiciones)</label>
+      <select id="receta" name="receta"><option value="">Todas</option>
+        {% for r in recetas %}<option value="{{ r.pk }}" {% if f.receta == r.pk|stringformat:"d" %}selected{% endif %}>{{ r.nombre }}</option>{% endfor %}
+      </select></div>
+    <button type="submit">Comparar</button>
+    <a class="btn" href="{% url 'comparar' %}">Limpiar</a>
+  </div>
+</form>
+
+{% for av in avisos %}<p class="aviso" role="status">⚠ {{ av }}</p>{% endfor %}
+
+{% if comp %}
+{% for av in comp.avisos %}<p class="aviso" role="status">⚠ {{ av }}</p>{% endfor %}
+<section class="card" aria-labelledby="t-concl">
+  <h2 id="t-concl" class="sin-margen">Resultado</h2>
+  <p><span class="etq-a">A:</span> {{ a.nombre }} · {{ a.desde|date:"d/m/Y" }} – {{ a.hasta|date:"d/m/Y" }}
+     &nbsp;|&nbsp; <span class="etq-b">B:</span> {{ b.nombre }} · {{ b.desde|date:"d/m/Y" }} – {{ b.hasta|date:"d/m/Y" }}</p>
+  <p class="conclusion" role="status">{% if comp.conclusion %}{{ comp.conclusion }}{% else %}Datos insuficientes para concluir (mínimo {{ min_batches }} batches evaluados por lado).{% endif %}</p>
+  <div class="acciones-export no-print">
+    <button type="button" id="btn-imprimir">Imprimir / guardar PDF</button>
+    <a class="btn" href="{% url 'comparar_csv' %}?{{ filtro_url }}">Exportar comparación (CSV)</a>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="t-tabla">
+  <h2 id="t-tabla" class="sin-margen">Indicadores lado a lado</h2>
+  <div class="tabla-wrap"><table>
+    <thead><tr><th>Indicador</th><th class="num">A · {{ a.nombre }}</th><th class="num">B · {{ b.nombre }}</th><th class="num">Diferencia (B − A)</th></tr></thead>
+    <tbody>{% for fila in comp.tabla %}
+      <tr><td>{{ fila.titulo }}</td>
+        <td class="num{% if fila.dif.mejor == 'A' %} mejor{% endif %}">{% if fila.a is None %}—{% else %}{{ fila.a }}{{ fila.unidad }}{% endif %}</td>
+        <td class="num{% if fila.dif.mejor == 'B' %} mejor{% endif %}">{% if fila.b is None %}—{% else %}{{ fila.b }}{{ fila.unidad }}{% endif %}</td>
+        <td class="num">{% if fila.dif %}{% if fila.dif.valor > 0 %}+{% endif %}{{ fila.dif.valor }}{% if fila.unidad == "%" %} pp{% else %}{{ fila.unidad }}{% endif %}{% else %}—{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  <p class="nota muted">En verde, el mejor valor de cada indicador comparable. pp = puntos porcentuales. Los batches sin receta no se evalúan.</p>
+</section>
+
+<section class="card" aria-labelledby="t-graf">
+  <h2 id="t-graf" class="sin-margen">Tasa de éxito y de error</h2>
+  <div class="tabla-wrap"><table>
+    <tbody>
+      <tr><td class="etq-a">A · éxito</td><td><svg class="barra" width="240" height="12" role="img" aria-label="Éxito A {{ a.tasa_exito|default_if_none:0 }}%"><rect class="fondo" width="240" height="12" rx="3"/><rect class="r-a" width="{{ a.barra_exito }}" height="12" rx="3"/></svg></td><td class="num">{{ a.tasa_exito|default_if_none:"—" }}%</td></tr>
+      <tr><td class="etq-b">B · éxito</td><td><svg class="barra" width="240" height="12" role="img" aria-label="Éxito B {{ b.tasa_exito|default_if_none:0 }}%"><rect class="fondo" width="240" height="12" rx="3"/><rect class="r-b" width="{{ b.barra_exito }}" height="12" rx="3"/></svg></td><td class="num">{{ b.tasa_exito|default_if_none:"—" }}%</td></tr>
+      <tr><td class="etq-a">A · error</td><td><svg class="barra" width="240" height="12" role="img" aria-label="Error A {{ a.tasa_error|default_if_none:0 }}%"><rect class="fondo" width="240" height="12" rx="3"/><rect class="r-a" width="{{ a.barra_error }}" height="12" rx="3"/></svg></td><td class="num">{{ a.tasa_error|default_if_none:"—" }}%</td></tr>
+      <tr><td class="etq-b">B · error</td><td><svg class="barra" width="240" height="12" role="img" aria-label="Error B {{ b.tasa_error|default_if_none:0 }}%"><rect class="fondo" width="240" height="12" rx="3"/><rect class="r-b" width="{{ b.barra_error }}" height="12" rx="3"/></svg></td><td class="num">{{ b.tasa_error|default_if_none:"—" }}%</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<div class="lados">
+  <section class="card lado-a" aria-labelledby="t-det-a">
+    <h2 id="t-det-a" class="sin-margen">A · {{ a.nombre }}</h2>
+    <p class="muted">{{ a.turnos }} turno{{ a.turnos|pluralize }} · {{ a.dias_con_datos }} día{{ a.dias_con_datos|pluralize }} con producción · {{ a.alarmas }} alarma{{ a.alarmas|pluralize }} ({{ a.acusadas }} acusada{{ a.acusadas|pluralize }})</p>
+    <h3>Por receta</h3>
+    <table><thead><tr><th>Receta</th><th class="num">Batches</th><th class="num">% éxito</th></tr></thead>
+      <tbody>{% for r in a.recetas %}<tr><td>{{ r.nombre }}</td><td class="num">{{ r.total }}</td><td class="num">{{ r.tasa_exito|default_if_none:"—" }}</td></tr>{% empty %}<tr><td colspan="3" class="muted">Sin batches en el período.</td></tr>{% endfor %}</tbody></table>
+    <h3>Acciones registradas</h3>
+    <ul class="lista-limpia">{% for t, n in a.acciones %}<li>{{ t }}: <b>{{ n }}</b></li>{% endfor %}</ul>
+  </section>
+  <section class="card lado-b" aria-labelledby="t-det-b">
+    <h2 id="t-det-b" class="sin-margen">B · {{ b.nombre }}</h2>
+    <p class="muted">{{ b.turnos }} turno{{ b.turnos|pluralize }} · {{ b.dias_con_datos }} día{{ b.dias_con_datos|pluralize }} con producción · {{ b.alarmas }} alarma{{ b.alarmas|pluralize }} ({{ b.acusadas }} acusada{{ b.acusadas|pluralize }})</p>
+    <h3>Por receta</h3>
+    <table><thead><tr><th>Receta</th><th class="num">Batches</th><th class="num">% éxito</th></tr></thead>
+      <tbody>{% for r in b.recetas %}<tr><td>{{ r.nombre }}</td><td class="num">{{ r.total }}</td><td class="num">{{ r.tasa_exito|default_if_none:"—" }}</td></tr>{% empty %}<tr><td colspan="3" class="muted">Sin batches en el período.</td></tr>{% endfor %}</tbody></table>
+    <h3>Acciones registradas</h3>
+    <ul class="lista-limpia">{% for t, n in b.acciones %}<li>{{ t }}: <b>{{ n }}</b></li>{% endfor %}</ul>
+  </section>
+</div>
+<script nonce="{{ csp_nonce }}">
+  document.getElementById("btn-imprimir").addEventListener("click", function () { window.print(); });
+</script>
+{% endif %}
+{% endblock %}

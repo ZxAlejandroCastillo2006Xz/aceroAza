@@ -31,13 +31,19 @@ class Command(BaseCommand):
             u.save()
             u.groups.set([Group.objects.get(name=grupo)])
         r, _ = Receta.objects.get_or_create(nombre="Alambrón 5.5 mm SAE 1008", defaults=dict(
-            espesor_mm="5.50", materialidad="SAE 1008", limite_min=10, limite_max=20))
-        Lote.objects.get_or_create(id_lote="L-2026-001", defaults={"receta": r})
-        Lote.objects.get_or_create(id_lote="L-2026-002", defaults={"receta": r})
-        Lote.objects.get_or_create(id_lote="L-SIN-RECETA", defaults={"receta": None})
+            espesor_mm="5.50", materialidad="SAE 1008", limite_min=10, angulo_ideal=15, limite_max=20))
+        r2, _ = Receta.objects.get_or_create(nombre="Alambrón 8.0 mm SAE 1010", defaults=dict(
+            espesor_mm="8.00", materialidad="SAE 1010", limite_min=14, angulo_ideal=18, limite_max=22))
+        # Lotes con "códigos que hablan" (AAAAMMDD-<receta>-NN). Se reutiliza el último lote de cada receta.
+        lotes = [Lote.objects.filter(receta=rec).order_by("-creado_en").first() or Lote.objects.create(receta=rec)
+                 for rec in (r, r2)]
+        Lote.objects.filter(receta__isnull=True).first() or Lote.objects.create(receta=None)
         token = generar_token()
         DispositivoToken.objects.update_or_create(nombre="simulador-demo", defaults={
             "token_hash": hash_token(token), "activo": True})
         self.stdout.write(self.style.SUCCESS(f"Token del simulador demo (úselo en API_TOKEN_SIMULADOR): {token}"))
+        codigos = ",".join(lt.id_lote for lt in lotes)
+        self.stdout.write(self.style.SUCCESS(f"Lotes demo: {codigos}"))
+        self.stdout.write(f"Simulador:  set AZA_LOTES={codigos}   (Linux/Mac: export AZA_LOTES={codigos})")
         self.stdout.write(self.style.SUCCESS(
-            f"Demo lista. Usuarios: operador1, operador2, supervisor, admin_aza (clave: {o['password']})"))
+            f"Demo lista. Usuarios: operador1, operador2, supervisor, calidad1, admin_aza (clave: {o['password']})"))

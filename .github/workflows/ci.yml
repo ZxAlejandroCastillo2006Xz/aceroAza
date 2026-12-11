@@ -1,0 +1,56 @@
+# Integración continua: en cada push y pull request corre lo mismo que pruebas/verificar.py,
+# pero contra PostgreSQL real (el motor de producción). Si algo falla, el PR no debe fusionarse.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: aza_app
+          POSTGRES_PASSWORD: aza_ci_clave
+          POSTGRES_DB: aceros_aza
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U aza_app" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DEBUG: "1"
+      SECRET_KEY: ci-solo-pruebas-no-es-un-secreto
+      DB_ENGINE: postgres
+      DB_NAME: aceros_aza
+      DB_USER: aza_app
+      DB_PASSWORD: aza_ci_clave
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5432"
+      DB_SSLMODE: disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt bandit pip-audit
+      - name: Migraciones al día (ningún cambio de modelo sin su migración)
+        run: python manage.py makemigrations --check --dry-run
+      - name: Pruebas automáticas (PostgreSQL)
+        run: python manage.py test -v 2
+      - name: Revisión de despliegue (DEBUG=0)
+        env:
+          DEBUG: "0"
+          ALLOWED_HOSTS: example.com
+        run: python manage.py check --deploy --fail-level ERROR
+      - name: Análisis estático de seguridad (bandit)
+        run: bandit -q -r trefilado aza_monitor simulador -x "*/tests*.py,*/migrations/*"
+      - name: Dependencias con vulnerabilidades conocidas (pip-audit)
+        run: pip-audit -r requirements.txt

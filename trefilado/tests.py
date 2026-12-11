@@ -174,7 +174,7 @@ class HistoricoYRolesTests(Base):                               # PI-07, PI-08, 
         self.entrar("op")
         d = self.client.get("/api/historico/").json()
         self.assertEqual(len(d["inspecciones"]), 20)
-        self.assertEqual(d["inspecciones"][0]["id_batch"], "L1-24")
+        self.assertTrue(d["inspecciones"][0]["id_batch"].startswith("L1-B24-"))
         self.assertEqual(d["inspecciones"][0]["receta"]["receta_nombre"], "R1")
 
     def test_polling_204_si_no_hay_cambios(self):
@@ -438,14 +438,14 @@ class CookieUltimaVisitaTests(Base):
 
 
 class BatchLoteTests(Base):
-    """Batch = lote + código extra de 2 dígitos (XX)."""
+    """Batch = <lote>-BXX-HHMM: el dispositivo envía XX y el servidor agrega el lote y la hora (código que habla)."""
     def test_batch_se_compone_con_el_lote(self):
         self.assertEqual(self.medicion(15, id_batch="07").status_code, 201)
-        self.assertEqual(Inspeccion.objects.get().id_batch, "L1-07")
+        self.assertRegex(Inspeccion.objects.get().id_batch, r"^L1-B07-[0-2][0-9][0-5][0-9]$")
 
     def test_acepta_el_codigo_completo_del_mismo_lote(self):
         self.assertEqual(self.medicion(15, id_batch="L1-07").status_code, 201)
-        self.assertEqual(Inspeccion.objects.get().id_batch, "L1-07")
+        self.assertRegex(Inspeccion.objects.get().id_batch, r"^L1-B07-[0-9]{4}$")
 
     def test_codigo_extra_invalido_da_400(self):
         for malo in ("7", "123", "AB", "L0-07", "0 7", "x-07"):
@@ -479,7 +479,8 @@ class ConfiguracionLoginTests(Base):
         self.entrar("adm")
         self.assertEqual(self.client.get("/admin/trefilado/configuracionseguridad/").status_code, 200)
         r = self.client.post("/admin/trefilado/configuracionseguridad/1/change/",
-                             {"max_intentos_login": 3, "minutos_bloqueo": 30, "rechazos_seguidos_alerta": 3})
+                             {"max_intentos_login": 3, "minutos_bloqueo": 30, "captcha_tras_fallos": 2,
+                              "rechazos_seguidos_alerta": 3})
         self.assertEqual(r.status_code, 302)
         c = ConfiguracionSeguridad.obtener()
         self.assertEqual((c.max_intentos_login, c.minutos_bloqueo), (3, 30))
@@ -509,10 +510,13 @@ class BloqueoNotificaAdminTests(Base):
         self.assertEqual(n.usuario, "op")
         self.assertEqual([m.to for m in mail.outbox], [["admin@aza.test"]])
 
-    def test_solo_el_administrador_ve_y_lee_las_notificaciones(self):
+    def test_supervisor_y_administrador_ven_y_leen_las_notificaciones(self):
+        # Retroalimentación del cliente: el Supervisor de turno también recibe los avisos (y puede desbloquear).
         n = NotificacionBloqueo.objects.create(usuario="op", ip="10.0.0.5")
-        self.entrar("sup")
+        self.entrar("op")
         self.assertEqual(self.client.get("/api/notificaciones/").status_code, 403)
+        self.entrar("sup")
+        self.assertEqual(self.client.get("/api/notificaciones/").json()["pendientes"], 1)
         self.entrar("adm")
         d = self.client.get("/api/notificaciones/").json()
         self.assertEqual(d["pendientes"], 1)

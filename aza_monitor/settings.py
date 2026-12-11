@@ -62,6 +62,7 @@ TEMPLATES = [{
         "django.contrib.auth.context_processors.auth",
         "django.contrib.messages.context_processors.messages",
         "trefilado.context_processors.csp",
+        "trefilado.context_processors.app_info",
     ]},
 }]
 
@@ -105,6 +106,13 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
+
+# ---- Identificación de la aplicación (se muestra al pie de cada pantalla y en "Acerca de")
+APP_NOMBRE = "AZA Monitor — Trazabilidad del trefilado"
+APP_VERSION = "1.5.0"
+APP_FECHA_VERSION = "2026-12-11"
+APP_EQUIPO = ["José Vallejos", "Bastián Vergara", "Alejandro Castillo"]
+APP_INSTITUCION = "INACAP · Proyecto Integrado · Desafío API 2 (Robotic Systems Chile)"
 
 LANGUAGE_CODE = "es-cl"
 TIME_ZONE = "America/Santiago"
@@ -170,6 +178,11 @@ if BEHIND_PROXY:
 # Límites de la API (por dispositivo y por IP ante tokens inválidos), por minuto
 API_LIMITE_POR_MIN = int(os.environ.get("API_LIMITE_POR_MIN", "120"))
 API_FALLOS_POR_MIN = int(os.environ.get("API_FALLOS_POR_MIN", "20"))
+# Captura del alambrón enviada por el dispositivo (opcional en cada medición)
+CAPTURA_MAX_BYTES = int(os.environ.get("CAPTURA_MAX_KB", "400")) * 1024   # imagen original, antes de base64
+CAPTURA_MAX_PIXELES = 12_000_000                                          # tope contra imágenes gigantes
+CAPTURA_MAX_LADO = 1280                                                    # se reduce a este lado mayor al guardar
+API_MAX_CUERPO = CAPTURA_MAX_BYTES * 4 // 3 + 64 * 1024                    # JSON + imagen en base64
 # Caché compartida entre procesos (python manage.py createcachetable)
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.db.DatabaseCache", "LOCATION": "cache_aza"}}
 

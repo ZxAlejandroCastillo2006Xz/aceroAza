@@ -12,7 +12,7 @@ from locust import HttpUser, constant, task
 TOKEN = os.environ.get("API_TOKEN_SIMULADOR", "")
 USUARIO = os.environ.get("AZA_USUARIO", "operador1")
 CLAVE = os.environ.get("AZA_CLAVE", "Demo-AZA-2026!")
-LOTES = [x.strip() for x in os.environ.get("AZA_LOTES", "L-2026-001,L-2026-002").split(",") if x.strip()]
+LOTES = [x.strip() for x in os.environ.get("AZA_LOTES", "").split(",") if x.strip()]
 INTERVALO = float(os.environ.get("AZA_INTERVALO", "4"))
 
 

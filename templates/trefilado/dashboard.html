@@ -10,6 +10,7 @@
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1rem 1.5rem}
 .dato{border-top:1px solid var(--borde);padding-top:.6rem}
 .dato .muted{font-size:.84rem}
+.dato b.codigo{font-size:1.15rem;overflow-wrap:anywhere}
 .dato b{display:block;font-size:1.55rem;font-weight:650;font-variant-numeric:tabular-nums;margin-top:.1rem}
 #aviso{display:none;background:#4a3800;border:1px solid #b88600;padding:.6rem 1rem;border-radius:10px;margin-bottom:1rem}
 #banner-racha{border:2px solid var(--mal);border-left-width:10px;background:var(--mal-fondo)}#banner-racha h2{color:#ffb3b3;font-size:1.25rem}
@@ -24,6 +25,26 @@ td:nth-child(2),td:nth-child(3){font-family:var(--mono);font-size:.9rem}
 @keyframes pulso{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.0)}50%{box-shadow:0 0 0 6px rgba(255,255,255,.35)}}
 #panel.nuevo-rechazo{animation:pulso 1s 2}          /* 2 pulsos como máximo (WCAG 2.3.1) */
 @media (prefers-reduced-motion:reduce){#panel.nuevo-rechazo{animation:none}}
+/* Visualización dual: captura + indicador de ángulo + tendencia */
+.vista{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;margin:0 0 1.2rem}
+.vista figure{margin:0;background:var(--panel2);border:1px solid var(--borde);border-radius:10px;padding:.7rem .8rem}
+.vista figcaption{font-size:.84rem;color:var(--sec);margin-bottom:.4rem}
+.vista svg{display:block;width:100%;height:auto}
+#captura{aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;text-align:center;padding:1rem;
+  background:#0b0d10;border:1px dashed var(--borde);border-radius:8px;color:var(--sec);font-size:.9rem;overflow:hidden}
+#captura.con-foto{padding:0;border-style:solid}
+#captura img{width:100%;height:100%;object-fit:contain;display:block}
+.g-fondo{fill:none;stroke:var(--borde);stroke-width:14}
+.g-zona{fill:none;stroke:var(--ok);stroke-width:14}
+.g-marca{stroke:var(--sec);stroke-width:1.5}
+.g-txt{fill:var(--sec);font-size:10px;text-anchor:middle}
+.g-valor{fill:var(--txt);font-size:22px;font-weight:700;text-anchor:middle}
+.g-aguja{stroke-width:4;stroke-linecap:round}
+.g-ideal{stroke:#fff;stroke-width:3}.t-ideal{stroke:#fff;stroke-width:1;stroke-dasharray:4 3;opacity:.7}
+.c-APROBADO{stroke:#6ee7a0;fill:#6ee7a0}.c-RECHAZADO{stroke:#ff9b9b;fill:#ff9b9b}.c-SIN_RECETA{stroke:#ffc069;fill:#ffc069}
+.t-banda{fill:var(--ok);opacity:.22}
+.t-eje{stroke:var(--borde);stroke-width:1}
+.t-linea{fill:none;stroke:var(--txt);stroke-width:1.6}
 </style>
 {% endblock %}
 {% block contenido %}
@@ -56,8 +77,22 @@ td:nth-child(2),td:nth-child(3){font-family:var(--mono);font-size:.9rem}
 <section id="panel" class="card" aria-labelledby="t-panel">
   <h2 id="t-panel" class="muted sin-margen">Última inspección</h2>
   <div id="estado" role="status" aria-live="polite">Esperando datos…</div>
+  <div class="vista">
+    <figure>
+      <figcaption>Captura del alambrón (batch actual)</figcaption>
+      <div id="captura">Sin captura para este batch.</div>
+    </figure>
+    <figure>
+      <figcaption>Ángulo de salida vs. zona aceptable (verde) e ideal (marca blanca)</figcaption>
+      <svg id="indicador" viewBox="0 0 240 172" role="img" aria-label="Sin datos de ángulo"></svg>
+    </figure>
+    <figure>
+      <figcaption>Tendencia: últimos 20 ángulos (banda = límites, punteada = ideal)</figcaption>
+      <svg id="tendencia" viewBox="0 0 320 150" role="img" aria-label="Sin datos de tendencia"></svg>
+    </figure>
+  </div>
   <div class="grid">
-    <div class="dato"><span class="muted">Lote / código de batch</span><b id="d-lote" class="codigo">—</b></div>
+    <div class="dato"><span class="muted">Código de batch (fecha · receta · lote · batch · hora)</span><b id="d-lote" class="codigo">—</b></div>
     <div class="dato"><span class="muted">Ángulo medido</span><b id="d-angulo">—</b></div>
     <div class="dato"><span class="muted">Receta</span><b id="d-receta">—</b></div>
     <div class="dato"><span class="muted">Límites</span><b id="d-limites">—</b></div>
@@ -67,6 +102,7 @@ td:nth-child(2),td:nth-child(3){font-family:var(--mono);font-size:.9rem}
 {% if ve_notificaciones %}
 <section id="card-notifs" class="card" aria-labelledby="t-notifs" hidden>
   <h2 id="t-notifs" class="sin-margen">Avisos de seguridad: <span id="n-notifs">0</span></h2>
+  {% if puede_desbloquear %}<p class="muted">Un operador bloqueado detiene su trabajo: desbloquéalo si reconoces el intento.</p>{% endif %}
   <ul id="notifs" class="lista-limpia" aria-live="polite"></ul>
 </section>
 {% endif %}
@@ -111,6 +147,7 @@ td:nth-child(2),td:nth-child(3){font-family:var(--mono);font-size:.9rem}
   var PUEDE_ACUSAR = {{ puede_acusar|yesno:"true,false" }};
   var acuseAlarmaId = 0;
   var VE_NOTIFS = {{ ve_notificaciones|yesno:"true,false" }};
+  var PUEDE_DESBLOQUEAR = {{ puede_desbloquear|yesno:"true,false" }};
   var CSRF = "{{ csrf_token }}";
   var ICONO = {APROBADO: "✔", RECHAZADO: "✖", SIN_RECETA: "?"};
   var TEXTO = {APROBADO: "APROBADO", RECHAZADO: "RECHAZADO", SIN_RECETA: "SIN RECETA"};
@@ -129,7 +166,104 @@ td:nth-child(2),td:nth-child(3){font-family:var(--mono);font-size:.9rem}
     if (contenido instanceof Node) { td.appendChild(contenido); } else { td.textContent = contenido; }
     tr.appendChild(td);
   }
-  function limites(r) { return r ? fmt(r.limite_min) + " – " + fmt(r.limite_max) + " °" : "—"; }
+  function limites(r) {
+    if (!r) return "—";
+    return fmt(r.limite_min) + " – " + fmt(r.limite_max) + " °" + (r.angulo_ideal != null ? " (ideal " + fmt(r.angulo_ideal) + " °)" : "");
+  }
+
+  // ---------- Visualización dual (SVG dibujado con JS: sin librerías externas, compatible con la CSP)
+  var NS = "http://www.w3.org/2000/svg";
+  function svg(tag, attrs, padre) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) { e.setAttribute(k, attrs[k]); }
+    if (padre) { padre.appendChild(e); }
+    return e;
+  }
+
+  // Captura: solo se vuelve a pedir la imagen cuando cambia el batch mostrado.
+  var capturaMostrada = null;
+  function pintarCaptura(u) {
+    var caja = $("captura"), url = u.captura_url;
+    if (url === capturaMostrada) return;
+    capturaMostrada = url;
+    caja.textContent = "";
+    caja.className = url ? "con-foto" : "";
+    if (!url) { caja.textContent = "Sin captura para este batch."; return; }
+    var img = document.createElement("img");
+    img.src = url;
+    img.alt = "Captura del alambrón del batch " + u.id_batch + ", ángulo " + fmt(u.angulo) + "°";
+    img.addEventListener("error", function () { caja.className = ""; caja.textContent = "No se pudo cargar la captura."; });
+    caja.appendChild(img);
+  }
+
+  // Indicador semicircular: 0° a la izquierda, ESC a la derecha; zona verde = límites de la receta.
+  function pintarIndicador(u) {
+    var g = $("indicador"), cx = 120, cy = 125, r = 100;
+    g.textContent = "";
+    var rec = u.receta;
+    var tope = Math.max(u.angulo, rec ? rec.limite_max : 0);
+    var ESC = Math.max(40, Math.ceil((tope + 5) / 10) * 10);          // escala que siempre contiene la aguja
+    function punto(v, radio) {
+      var t = Math.PI * (1 - Math.min(Math.max(v, 0), ESC) / ESC);
+      return [cx + radio * Math.cos(t), cy - radio * Math.sin(t)];
+    }
+    function arco(v1, v2) {
+      var a = punto(v1, r), b = punto(v2, r);
+      return "M" + a[0] + " " + a[1] + " A" + r + " " + r + " 0 0 1 " + b[0] + " " + b[1];
+    }
+    svg("path", {d: arco(0, ESC), "class": "g-fondo"}, g);
+    if (rec) { svg("path", {d: arco(rec.limite_min, rec.limite_max), "class": "g-zona"}, g); }
+    for (var m = 0; m <= ESC; m += 10) {                               // marcas cada 10°
+      var p1 = punto(m, r - 10), p2 = punto(m, r + 9), pt = punto(m, r - 20);
+      svg("line", {x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], "class": "g-marca"}, g);
+      svg("text", {x: pt[0], y: pt[1] + 4, "class": "g-txt"}, g).textContent = m + "°";
+    }
+    if (rec && rec.angulo_ideal != null) {                           // marca del ángulo ideal de la receta
+      var i1 = punto(rec.angulo_ideal, r - 9), i2 = punto(rec.angulo_ideal, r + 9);
+      svg("line", {x1: i1[0], y1: i1[1], x2: i2[0], y2: i2[1], "class": "g-ideal"}, g);
+    }
+    var pa = punto(u.angulo, r - 18);
+    svg("line", {x1: cx, y1: cy, x2: pa[0], y2: pa[1], "class": "g-aguja c-" + u.estado}, g);
+    svg("circle", {cx: cx, cy: cy, r: 6, "class": "c-" + u.estado}, g);
+    svg("text", {x: cx, y: cy + 38, "class": "g-valor"}, g).textContent = fmt(u.angulo) + "°";
+    g.setAttribute("aria-label", "Ángulo " + fmt(u.angulo) + " grados; zona ideal " + limites(rec) + "; " + TEXTO[u.estado]);
+  }
+
+  // Tendencia: el más antiguo a la izquierda. La banda usa la receta de la última inspección.
+  function pintarTendencia(ins) {
+    var g = $("tendencia"), W = 320, H = 150, iz = 40, de = 8, ar = 10, ab = 20;
+    g.textContent = "";
+    if (!ins.length) { g.setAttribute("aria-label", "Sin datos de tendencia"); return; }
+    var serie = ins.slice().reverse(), rec = ins[0].receta;
+    var vals = serie.map(function (i) { return i.angulo; });
+    if (rec) { vals.push(rec.limite_min, rec.limite_max); }
+    var ymin = Math.floor(Math.min.apply(null, vals) - 2), ymax = Math.ceil(Math.max.apply(null, vals) + 2);
+    function y(v) { return ar + (ymax - v) * (H - ar - ab) / (ymax - ymin); }
+    function x(k) { return serie.length === 1 ? (iz + W - de) / 2 : iz + k * (W - iz - de) / (serie.length - 1); }
+    if (rec) {
+      svg("rect", {x: iz, y: y(rec.limite_max), width: W - iz - de, height: y(rec.limite_min) - y(rec.limite_max), "class": "t-banda"}, g);
+      [rec.limite_min, rec.limite_max].forEach(function (v) {
+        svg("text", {x: iz - 9, y: y(v) + 3, "class": "g-txt", "text-anchor": "end"}, g).textContent = fmt(v);
+      });
+    }
+    if (rec && rec.angulo_ideal != null) {
+      svg("line", {x1: iz, y1: y(rec.angulo_ideal), x2: W - de, y2: y(rec.angulo_ideal), "class": "t-ideal"}, g);
+    }
+    svg("line", {x1: iz, y1: H - ab, x2: W - de, y2: H - ab, "class": "t-eje"}, g);
+    svg("line", {x1: iz, y1: ar, x2: iz, y2: H - ab, "class": "t-eje"}, g);
+    var marcas = rec ? [y(rec.limite_min), y(rec.limite_max)] : [];
+    function libre(py) { return marcas.every(function (m) { return Math.abs(m - py) > 12; }); }   // sin etiquetas encimadas
+    if (libre(ar + 4)) { svg("text", {x: iz - 9, y: ar + 4, "class": "g-txt", "text-anchor": "end"}, g).textContent = ymax; }
+    if (libre(H - ab)) { svg("text", {x: iz - 9, y: H - ab, "class": "g-txt", "text-anchor": "end"}, g).textContent = ymin; }
+    svg("text", {x: (iz + W) / 2, y: H - 4, "class": "g-txt"}, g).textContent = "más antiguo  →  más reciente";
+    svg("polyline", {points: serie.map(function (i, k) { return x(k) + "," + y(i.angulo); }).join(" "), "class": "t-linea"}, g);
+    serie.forEach(function (i, k) {
+      var c = svg("circle", {cx: x(k), cy: y(i.angulo), r: k === serie.length - 1 ? 5 : 3.2, "class": "c-" + i.estado}, g);
+      svg("title", {}, c).textContent = i.id_batch + ": " + fmt(i.angulo) + "° (" + TEXTO[i.estado] + ")";
+    });
+    var fuera = serie.filter(function (i) { return i.estado !== "APROBADO"; }).length;
+    g.setAttribute("aria-label", "Últimos " + serie.length + " ángulos; " + fuera + " fuera de la zona ideal");
+  }
 
   function pintar(d) {
     var ins = d.inspecciones, filas = $("filas");
@@ -153,10 +287,13 @@ td:nth-child(2),td:nth-child(3){font-family:var(--mono);font-size:.9rem}
     if (ins.length) {
       var u = ins[0], panel = $("panel");
       $("estado").textContent = ICONO[u.estado] + " " + TEXTO[u.estado];
-      $("d-lote").textContent = u.id_lote + " / " + u.id_batch;
+      $("d-lote").textContent = u.id_batch.indexOf(u.id_lote) === 0 ? u.id_batch : u.id_lote + " / " + u.id_batch;
       $("d-angulo").textContent = fmt(u.angulo) + " °";
       $("d-receta").textContent = u.receta ? u.receta.receta_nombre : "Sin receta";
       $("d-limites").textContent = limites(u.receta);
+      pintarCaptura(u);
+      pintarIndicador(u);
+      pintarTendencia(ins);
       var nuevo = u.id !== ultimoMostrado && ultimoMostrado !== 0;
       panel.className = "card " + u.estado + (nuevo && u.estado !== "APROBADO" ? " nuevo-rechazo" : "");
       ultimoMostrado = u.id;
@@ -269,7 +406,20 @@ td:nth-child(2),td:nth-child(3){font-family:var(--mono);font-size:.9rem}
         fetch("/api/notificaciones/" + n.id + "/leer/", {method: "POST", credentials: "same-origin",
           headers: {"X-CSRFToken": CSRF}}).then(consultarNotifs);
       });
-      li.appendChild(t); li.appendChild(b); ul.appendChild(li);
+      li.appendChild(t);
+      if (PUEDE_DESBLOQUEAR && n.usuario) {
+        var bd = document.createElement("button");
+        bd.type = "button"; bd.textContent = "Desbloquear a " + n.usuario;
+        bd.addEventListener("click", function () {
+          if (!window.confirm("¿Desbloquear ahora a «" + n.usuario + "»? Podrá volver a ingresar de inmediato.")) return;
+          bd.disabled = true;
+          fetch("/api/notificaciones/" + n.id + "/desbloquear/", {method: "POST", credentials: "same-origin",
+            headers: {"X-CSRFToken": CSRF}})
+            .then(function (r) { if (!r.ok) { alert("No se pudo desbloquear (" + r.status + ")."); bd.disabled = false; } consultarNotifs(); });
+        });
+        li.appendChild(bd);
+      }
+      li.appendChild(b); ul.appendChild(li);
     });
   }
 
