@@ -33,6 +33,7 @@ header{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:
 nav{display:flex;gap:.25rem;overflow-x:auto;max-width:100%;scrollbar-width:thin}
 nav a{color:var(--sec);text-decoration:none;padding:.5rem .8rem;border-radius:8px;white-space:nowrap;font-weight:550;border-bottom:2px solid transparent}
 nav a:hover{color:var(--txt);background:var(--panel2)}
+nav .insignia{display:inline-block;min-width:1.3em;padding:0 .35em;margin-left:.2em;border-radius:99px;background:var(--acc);color:#fff;font-size:.78em;text-align:center}
 nav a[aria-current="page"]{color:var(--txt);background:var(--acc-suave);border-bottom-color:var(--acc)}
 .usuario{display:flex;align-items:center;gap:.7rem;line-height:1.25}
 .usuario .quien{font-weight:600;font-size:.92rem}
@@ -97,7 +98,9 @@ footer.pie{max-width:1180px;margin:0 auto;padding:1rem clamp(1rem,3vw,2rem) 2rem
     {% if perms.trefilado.view_solicitudmantenimiento %}<a href="{% url 'mantenimiento' %}"{% if u == 'mantenimiento' %} aria-current="page"{% endif %}>Mantenimiento</a>{% endif %}
     {% if perms.trefilado.ver_historico_completo %}<a href="{% url 'historico' %}"{% if u == 'historico' or u == 'inspeccion_detalle' %} aria-current="page"{% endif %}>Histórico</a><a href="{% url 'informe' %}"{% if u == 'informe' %} aria-current="page"{% endif %}>Informe de gestión</a><a href="{% url 'comparar' %}"{% if u == 'comparar' %} aria-current="page"{% endif %}>Comparar trabajadores</a>{% endif %}
     {% if perms.trefilado.view_receta %}<a href="{% url 'receta_list' %}"{% if 'receta' in u %} aria-current="page"{% endif %}>Recetas</a>{% endif %}
-    {% if user.is_staff %}<a href="/admin/">Administración</a>{% endif %}
+    {% if perms.trefilado.aprobar_restablecimiento %}<a href="{% url 'clave_solicitudes' %}"{% if 'clave' in u %} aria-current="page"{% endif %}>Solicitudes de clave{% if clave_pendientes %} <span class="insignia" aria-label="{{ clave_pendientes }} pendientes">{{ clave_pendientes }}</span>{% endif %}</a>{% endif %}
+    {% if perms.auth.view_user %}<a href="{% url 'roles' %}"{% if u == 'roles' %} aria-current="page"{% endif %}>Usuarios y roles</a>{% endif %}
+    {% if user.is_staff %}<a href="{% url 'admin:index' %}">Administración</a>{% endif %}
   </nav>
   {% endwith %}
   <div class="usuario">
