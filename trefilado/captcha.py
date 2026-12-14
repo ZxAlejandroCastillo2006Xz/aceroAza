@@ -57,15 +57,16 @@ def requerido(request):
     return bool(umbral) and (cache.get(_clave(request)) or 0) >= umbral
 
 
-def nuevo_desafio(request):
+def nuevo_desafio(request, clave=_SESION):
+    """`clave` separa desafíos de pantallas distintas (login, recuperación de contraseña)."""
     a, b = 2 + secrets.randbelow(18), 2 + secrets.randbelow(18)
-    request.session[_SESION] = {"h": _hash(a + b), "t": int(time.time())}
+    request.session[clave] = {"h": _hash(a + b), "t": int(time.time())}
     return f"¿Cuánto es {a} + {b}?"
 
 
-def verificar(request, respuesta):
+def verificar(request, respuesta, clave=_SESION):
     """True si la respuesta coincide con el último desafío. El desafío se consume (un solo uso)."""
-    dato = request.session.pop(_SESION, None)
+    dato = request.session.pop(clave, None)
     if not dato or time.time() - dato.get("t", 0) > VIGENCIA_DESAFIO:
         return False
     return hmac.compare_digest(dato.get("h", ""), _hash(str(respuesta).strip()))

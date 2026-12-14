@@ -1,7 +1,7 @@
 from django.contrib import admin
 
 from .models import (AccionOperador, AcuseAlarma, Alarma, ConfiguracionSeguridad, DispositivoToken, EventoAuditoria, Inspeccion, Lote,
-                     MotivoFalla, NotificacionBloqueo, Receta, SolicitudMantenimiento, Turno, CapturaInspeccion)
+                     MotivoFalla, NotificacionBloqueo, Receta, SolicitudMantenimiento, SolicitudRestablecimiento, Turno, CapturaInspeccion)
 
 
 @admin.register(Receta)
@@ -163,6 +163,20 @@ class AcuseAlarmaAdmin(_SoloLectura):
 class SolicitudMantenimientoAdmin(_SoloLectura):
     list_display = ("creada_en", "tipo", "estado", "creada_por", "resuelta_en")
     list_filter = ("tipo", "estado")
+
+
+@admin.register(SolicitudRestablecimiento)
+class SolicitudRestablecimientoAdmin(admin.ModelAdmin):
+    """Solo lectura: se aprueban desde «Solicitudes de clave», que exige confirmar la identidad y audita."""
+    list_display = ("usuario", "estado", "creada_en", "resuelta_por", "resuelta_en", "usada_en")
+    list_filter = ("estado",)
+    exclude = ("codigo_hash",)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(CapturaInspeccion)

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block titulo %}Código generado{% endblock %}
+{% block extra_css %}
+<style nonce="{{ csp_nonce }}">
+.codigo{font:700 2.4rem/1.2 ui-monospace,Consolas,monospace;letter-spacing:.12em;padding:.6rem 1rem;background:var(--panel2);border-radius:10px;display:inline-block;margin:.4rem 0}
+</style>
+{% endblock %}
+{% block contenido %}
+<div class="card login-card">
+  <h1 class="sin-margen">Código para {{ s.usuario.get_username }}</h1>
+  <p>Entrégale este código en persona. Se muestra <strong>solo esta vez</strong> y vence en {{ minutos }} minutos ({{ s.codigo_vence|date:"H:i" }}).</p>
+  <p class="codigo" aria-label="Código de un solo uso">{{ codigo }}</p>
+  <p class="muted">La persona debe ir a «¿Olvidaste tu contraseña?» → «Ya tengo un código» en la pantalla de ingreso.</p>
+  <p><a class="btn" href="{% url 'clave_solicitudes' %}">Volver a las solicitudes</a></p>
+</div>
+{% endblock %}

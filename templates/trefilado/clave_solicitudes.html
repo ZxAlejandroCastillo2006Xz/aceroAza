@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block titulo %}Solicitudes de clave{% endblock %}
+{% block extra_css %}
+<style nonce="{{ csp_nonce }}">
+.fila-acciones{display:flex;gap:.5rem;flex-wrap:wrap}.fila-acciones form{margin:0}
+.rechazar{background:transparent;border:1px solid var(--borde);color:var(--txt)}
+</style>
+{% endblock %}
+{% block contenido %}
+<h1 class="sin-margen">Solicitudes de restablecimiento de contraseña</h1>
+<p class="muted">Antes de aprobar, confirma en persona o por teléfono que quien pide la clave es el dueño de la cuenta.
+  Al aprobar verás un código de un solo uso que debes entregarle directamente. No lo envíes por chat ni por correo.</p>
+
+<section class="card" aria-labelledby="t-pend">
+  <h2 id="t-pend" class="sin-margen">Pendientes ({{ pendientes|length }})</h2>
+  {% if pendientes %}
+  <div class="tabla-wrap"><table>
+    <thead><tr><th scope="col">Usuario</th><th scope="col">Nombre</th><th scope="col">Pedida</th><th scope="col">IP</th><th scope="col">Acción</th></tr></thead>
+    <tbody>{% for s in pendientes %}
+      <tr><td>{{ s.usuario.get_username }}</td><td>{{ s.usuario.get_full_name|default:"—" }}</td>
+        <td>{{ s.creada_en|date:"d/m/Y H:i" }}</td><td>{{ s.ip|default:"—" }}</td>
+        <td><div class="fila-acciones">
+          {% if s.usuario_id == user.pk %}<span class="muted">Es tu propia solicitud: la aprueba otra persona.</span>{% else %}
+          <form method="post" action="{% url 'clave_aprobar' s.pk %}">{% csrf_token %}<button type="submit">Aprobar y generar código</button></form>
+          <form method="post" action="{% url 'clave_rechazar' s.pk %}">{% csrf_token %}<button type="submit" class="rechazar">Rechazar</button></form>
+          {% endif %}</div></td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="muted">No hay solicitudes pendientes.</p>{% endif %}
+</section>
+
+<section class="card" aria-labelledby="t-hist">
+  <h2 id="t-hist" class="sin-margen">Últimas resueltas</h2>
+  {% if historial %}
+  <div class="tabla-wrap"><table>
+    <thead><tr><th scope="col">Usuario</th><th scope="col">Estado</th><th scope="col">Resuelta por</th><th scope="col">Cuándo</th></tr></thead>
+    <tbody>{% for s in historial %}
+      <tr><td>{{ s.usuario.get_username }}</td><td>{{ s.get_estado_display }}</td>
+        <td>{{ s.resuelta_por|default:"—" }}</td><td>{{ s.resuelta_en|date:"d/m/Y H:i"|default:"—" }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="muted">Aún no hay solicitudes resueltas.</p>{% endif %}
+</section>
+{% endblock %}

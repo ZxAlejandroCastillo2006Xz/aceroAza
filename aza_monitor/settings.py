@@ -63,6 +63,7 @@ TEMPLATES = [{
         "django.contrib.messages.context_processors.messages",
         "trefilado.context_processors.csp",
         "trefilado.context_processors.app_info",
+        "trefilado.context_processors.avisos_clave",
     ]},
 }]
 

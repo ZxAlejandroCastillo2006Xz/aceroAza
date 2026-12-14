@@ -15,5 +15,6 @@
     <input type="hidden" name="next" value="{{ next }}">
     <button type="submit">Entrar</button>
   </form>
+  <p class="muted"><a href="{% url 'clave_solicitar' %}">¿Olvidaste tu contraseña?</a> · <a href="{% url 'clave_codigo' %}">Ya tengo un código</a></p>
 </div>
 {% endblock %}

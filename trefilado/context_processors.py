@@ -23,3 +23,15 @@ def app_info(request):
                     "fecha": settings.APP_FECHA_VERSION, "equipo": settings.APP_EQUIPO,
                     "equipo_txt": ", ".join(settings.APP_EQUIPO[:-1]) + " y " + settings.APP_EQUIPO[-1],
                     "institucion": settings.APP_INSTITUCION, "logo": _logo()}}
+
+
+def avisos_clave(request):
+    """Cantidad de solicitudes de contraseña pendientes, para el menú de Supervisores y Administradores."""
+    u = getattr(request, "user", None)
+    if not (u and u.is_authenticated and u.has_perm("trefilado.aprobar_restablecimiento")):
+        return {}
+    from .models import SolicitudRestablecimiento
+    try:
+        return {"clave_pendientes": SolicitudRestablecimiento.objects.filter(estado="PENDIENTE").count()}
+    except Exception:
+        return {}

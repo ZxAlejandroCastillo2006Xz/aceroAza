@@ -142,3 +142,23 @@ def notificar_bloqueo_a_administradores(usuario, ip):
             send_mail("[AZA] Bloqueo de usuario", mensaje, None, sorted(correos), fail_silently=True)
     except Exception:                       # la notificación nunca debe romper el flujo de login
         log.exception("No se pudo notificar el bloqueo")
+
+
+def notificar_solicitud_clave(solicitud):
+    """Avisa por correo a Supervisores y Administradores que hay una solicitud de restablecimiento pendiente.
+    El correo NO lleva el código: el código solo se genera al aprobar y se entrega en persona."""
+    from django.contrib.auth import get_user_model
+    from django.core.mail import send_mail
+    from django.db.models import Q
+    try:
+        correos = set(get_user_model().objects.filter(is_active=True).exclude(email="").filter(
+            Q(groups__name__in=["Supervisor", "Administrador"]) | Q(is_superuser=True)).values_list("email", flat=True))
+        correos.update(settings.ALERT_EMAILS)
+        if correos:
+            send_mail("[AZA] Solicitud de restablecimiento de contraseña",
+                      f"El usuario «{solicitud.usuario.get_username()}» pidió restablecer su contraseña "
+                      f"(IP {solicitud.ip or '?'}). Revísala en «Solicitudes de clave» de AZA Monitor: "
+                      "confirma la identidad de la persona antes de aprobar.",
+                      None, sorted(correos), fail_silently=True)
+    except Exception:                       # el aviso nunca debe romper la solicitud
+        log.exception("No se pudo notificar la solicitud de restablecimiento")

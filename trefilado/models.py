@@ -430,3 +430,33 @@ class CapturaInspeccion(models.Model):
 
     def __str__(self):
         return f"Captura de {self.inspeccion.id_batch} ({self.ancho}x{self.alto}, {self.bytes // 1024} KB)"
+
+
+class SolicitudRestablecimiento(models.Model):
+    """Recuperación de contraseña con aprobación humana (ISO/IEC 27001, control 5.17 «Información de autenticación»).
+    El usuario la pide desde el login; un Supervisor o Administrador la aprueba y entrega en persona un código de un
+    solo uso que vence en pocos minutos. Solo se guarda el hash del código, nunca el código."""
+    PENDIENTE, APROBADA, RECHAZADA, USADA, VENCIDA = "PENDIENTE", "APROBADA", "RECHAZADA", "USADA", "VENCIDA"
+    ESTADOS = [(PENDIENTE, "Pendiente"), (APROBADA, "Aprobada"), (RECHAZADA, "Rechazada"),
+               (USADA, "Usada"), (VENCIDA, "Vencida")]
+
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="solicitudes_clave")
+    creada_en = models.DateTimeField(default=timezone.now, db_index=True)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+    estado = models.CharField(max_length=10, choices=ESTADOS, default=PENDIENTE, db_index=True)
+    resuelta_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                     on_delete=models.SET_NULL, related_name="+")
+    resuelta_en = models.DateTimeField(null=True, blank=True)
+    codigo_hash = models.CharField(max_length=64, blank=True)
+    codigo_vence = models.DateTimeField(null=True, blank=True)
+    intentos_codigo = models.PositiveSmallIntegerField(default=0)
+    usada_en = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-creada_en"]
+        verbose_name = "solicitud de restablecimiento de contraseña"
+        verbose_name_plural = "solicitudes de restablecimiento de contraseña"
+        permissions = [("aprobar_restablecimiento", "Puede aprobar o rechazar solicitudes de restablecimiento de contraseña")]
+
+    def __str__(self):
+        return f"{self.usuario} · {self.get_estado_display()} ({self.creada_en:%d/%m %H:%M})"

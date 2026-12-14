@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titulo %}Solicitud enviada{% endblock %}
+{% block contenido %}
+<div class="card login-card">
+  <h1 class="sin-margen">Solicitud registrada</h1>
+  <p>Si el usuario existe y está activo, un Supervisor o Administrador recibió tu solicitud.</p>
+  <p>Acércate a tu supervisor: confirmará tu identidad y te entregará un <strong>código de un solo uso</strong> que vence en 15 minutos.</p>
+  <p><a class="btn" href="{% url 'clave_codigo' %}">Ya tengo el código</a></p>
+  <p class="muted"><a href="{% url 'login' %}">Volver al ingreso</a></p>
+</div>
+{% endblock %}
