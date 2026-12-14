@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block titulo %}Usuarios y roles{% endblock %}
+{% block extra_css %}
+<style nonce="{{ csp_nonce }}">
+#t-roles{margin-top:1.4rem}
+.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem;margin-bottom:1.2rem}
+.rol-card{background:var(--panel);border:1px solid var(--borde);border-radius:10px;padding:1rem;border-top:4px solid var(--acc)}
+.rol-card h2{margin:0 0 .3rem;font-size:1.15rem}.rol-card p{margin:.3rem 0;font-size:.92rem}
+.rol-card .n{font-size:1.6rem;font-weight:700}
+.matriz th,.matriz td{text-align:center}.matriz th:first-child,.matriz td:first-child{text-align:left}
+.matriz .tema td{background:var(--panel2);font-weight:700;text-align:left;color:var(--sec);font-size:.85rem;letter-spacing:.03em}
+.si{color:#6ee7a0;font-weight:700}.no{color:#5d6878}
+.inactivo td{opacity:.55}
+.acciones-export{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}.solo-impresion{display:none}
+@media print{
+  :root{--bg:#fff;--panel:#fff;--panel2:#eee;--borde:#999;--txt:#000;--sec:#333}
+  header,.no-print{display:none!important}body{font-size:11px}main{max-width:none;padding:0}
+  .solo-impresion{display:block}.card,.rol-card{break-inside:avoid}.si{color:#0a6b2d}.no{color:#999}
+}
+</style>
+{% endblock %}
+{% block contenido %}
+<h1 class="sin-margen">Usuarios y roles</h1>
+<p class="muted">Control de acceso basado en roles (RBAC): cada persona tiene un rol y cada rol solo los permisos que su trabajo necesita
+  (mínimo privilegio). Esta pantalla se calcula en vivo desde la base de datos.</p>
+<p class="solo-impresion">Generado el {{ generado|date:"d/m/Y H:i" }} por {{ user.get_full_name|default:user.get_username }}.</p>
+<div class="acciones-export no-print">
+  <button type="button" id="btn-imprimir">Imprimir / guardar PDF</button>
+  {% if perms.auth.change_user %}<a class="btn" href="{% url 'admin:auth_user_changelist' %}">Gestionar usuarios</a>
+  <a class="btn" href="{% url 'admin:auth_group_changelist' %}">Gestionar permisos de los roles</a>{% endif %}
+</div>
+{% if faltantes %}<p class="card" role="alert">⚠ Faltan roles en la base: {{ faltantes|join:", " }}. Ejecuta <code>python manage.py crear_roles</code>.</p>{% endif %}
+
+<section aria-labelledby="t-roles">
+  <h2 id="t-roles">Roles del sistema</h2>
+  <div class="roles">
+    {% for r in roles %}
+    <article class="rol-card">
+      <h2>{{ r.nombre }}</h2>
+      <p class="n">{{ r.usuarios }} <span class="muted">usuario{{ r.usuarios|pluralize }} activo{{ r.usuarios|pluralize }}</span></p>
+      <p>{{ r.descripcion }}</p>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card" aria-labelledby="t-matriz">
+  <h2 id="t-matriz" class="sin-margen">Qué puede hacer cada rol</h2>
+  <div class="tabla-wrap"><table class="matriz">
+    <thead><tr><th scope="col">Capacidad</th>{% for r in roles %}<th scope="col">{{ r.nombre }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for grupo in matriz %}
+      <tr class="tema"><td colspan="{{ roles|length|add:1 }}">{{ grupo.tema }}</td></tr>
+      {% for f in grupo.filas %}
+      <tr><td>{{ f.capacidad }}</td>
+        {% for ok in f.celdas %}<td>{% if ok %}<span class="si" aria-label="Sí">✔</span>{% else %}<span class="no" aria-label="No">—</span>{% endif %}</td>{% endfor %}</tr>
+      {% endfor %}
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="nota muted">✔ = el rol tiene el permiso en la base de datos. Además del menú, cada pantalla revisa el permiso en el servidor: quien no lo tiene recibe "Acceso denegado (403)".</p>
+</section>
+
+<section class="card" aria-labelledby="t-usuarios">
+  <h2 id="t-usuarios" class="sin-margen">Usuarios</h2>
+  <div class="tabla-wrap"><table>
+    <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Estado</th><th>Último ingreso</th></tr></thead>
+    <tbody>{% for u in usuarios %}
+      <tr{% if not u.is_active %} class="inactivo"{% endif %}>
+        <td class="codigo">{{ u.username }}</td>
+        <td>{{ u.get_full_name|default:"—" }}</td>
+        <td>{% for g in u.groups.all %}{{ g.name }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">Sin rol</span>{% endfor %}{% if u.is_superuser %} <span class="muted">(superusuario)</span>{% endif %}</td>
+        <td>{% if u.is_active %}Activo{% else %}Inactivo{% endif %}</td>
+        <td>{{ u.last_login|date:"d/m/Y H:i"|default:"Nunca" }}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+</section>
+<script nonce="{{ csp_nonce }}">
+  document.getElementById("btn-imprimir").addEventListener("click", function () { window.print(); });
+</script>
+{% endblock %}

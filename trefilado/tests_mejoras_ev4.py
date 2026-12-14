@@ -224,3 +224,59 @@ class CaptchaTests(BaseEv4):
             self.client.get("/login/")
             self.client.post("/login/", {"username": "op", "password": "x", "captcha": "0"})
         self.assertTrue(NotificacionBloqueo.objects.filter(usuario="op").exists())
+
+
+class PaginaAccesoDenegadoTests(BaseEv4):
+    def test_403_propio_explica_el_rol(self):
+        self.client.force_login(self.op)
+        r = self.client.get("/comparar/")
+        self.assertEqual(r.status_code, 403)
+        self.assertContains(r, "Acceso denegado", status_code=403)
+        self.assertContains(r, "Operador", status_code=403)
+        self.assertContains(r, "v1.5.0", status_code=403)          # misma plantilla base: pie con versión
+
+
+class UsuariosYRolesTests(BaseEv4):
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.adm = User.objects.create_user("adm", password="Clave-Segura-123", is_staff=True)
+        cls.adm.groups.add(Group.objects.get(name="Administrador"))
+
+    def test_solo_el_administrador_ve_la_pantalla(self):
+        for u in (self.op, self.sup):
+            self.client.force_login(u)
+            self.assertEqual(self.client.get("/roles/").status_code, 403)
+        self.client.force_login(self.adm)
+        self.assertEqual(self.client.get("/roles/").status_code, 200)
+
+    def test_matriz_sale_de_los_permisos_reales(self):
+        self.client.force_login(self.adm)
+        r = self.client.get("/roles/")
+        fila = {f["codigo"]: f["celdas"] for g in r.context["matriz"] for f in g["filas"]}
+        # columnas: Operador, Supervisor, Calidad, Administrador
+        self.assertEqual(fila["trefilado.desbloquear_usuario"], [False, True, False, True])
+        self.assertEqual(fila["trefilado.ver_historico_completo"], [False, True, True, True])
+        self.assertEqual(fila["trefilado.change_receta"], [False, False, False, True])
+        self.assertEqual(fila["trefilado.add_accionoperador"], [True, True, False, True])
+
+    def test_un_cambio_de_permiso_se_refleja_al_instante(self):
+        from django.contrib.auth.models import Permission
+        g = Group.objects.get(name="Calidad")
+        g.permissions.add(Permission.objects.get(codename="desbloquear_usuario"))
+        self.client.force_login(self.adm)
+        r = self.client.get("/roles/")
+        fila = {f["codigo"]: f["celdas"] for gr in r.context["matriz"] for f in gr["filas"]}
+        self.assertTrue(fila["trefilado.desbloquear_usuario"][2])
+
+    def test_lista_usuarios_con_su_rol_y_menu(self):
+        self.client.force_login(self.adm)
+        r = self.client.get("/roles/")
+        self.assertContains(r, "Usuarios y roles")
+        self.assertContains(r, "Supervisor")
+        self.assertIn(self.op, r.context["usuarios"])
+
+    def test_enlace_administracion_usa_la_ruta_configurada(self):
+        self.client.force_login(self.adm)
+        from django.urls import reverse
+        self.assertContains(self.client.get("/roles/"), f'href="{reverse("admin:index")}"')

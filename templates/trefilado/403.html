@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titulo %}Acceso denegado{% endblock %}
+{% block contenido %}
+<div class="card login-card" role="alert">
+  <h1 class="sin-margen">✖ Acceso denegado (403)</h1>
+  <p>Tu rol{% if user.groups.all %} <b>{{ user.groups.all.0.name }}</b>{% endif %} no tiene permiso para abrir esta pantalla.
+    Cada rol ve solo lo que necesita para su trabajo.</p>
+  <p class="muted">Si crees que deberías tener acceso, pídeselo al Administrador del sistema.</p>
+  <p><a class="btn" href="{% url 'dashboard' %}">Volver al Dashboard</a></p>
+</div>
+{% endblock %}
